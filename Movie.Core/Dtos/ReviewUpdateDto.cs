@@ -1,8 +1,8 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace MovieApi.Dtos
+namespace Movie.Core.Dtos
 {
-	public class ReviewCreateDto
+	public class ReviewUpdateDto
 	{
 		[Required]
 		[MaxLength(200)]

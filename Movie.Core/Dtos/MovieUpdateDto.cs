@@ -1,15 +1,17 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿
+using System.ComponentModel.DataAnnotations;
 
-namespace MovieApi.Dtos
+namespace Movie.Core.Dtos
 {
-	public class MovieCreateDto
-	{	
-		[Required(ErrorMessage ="Please enter the Title of the movie")]
+	public class MovieUpdateDto
+	{
+		[Required(ErrorMessage = "Please enter the Title of the movie")]
 		[MinLength(1)]
 		[MaxLength(150)]
 		public string Title { get; set; }
 
-		[Range(1888, 2026, ErrorMessage = "Year must be between 1888 and 2026")]
+		[Required(ErrorMessage = "Please enter the year the movie was released, between 1888 and 2026")]
+		[Range(1888, 2026)]
 		public int Year { get; set; }
 
 		[Required(ErrorMessage = "Please enter a genre with maximum 50 characters")]

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MovieApi.Data;
-using MovieApi.Dtos;
+using Movie.Core.Dtos;
 using Movie.Core.Models;
 
 [Route("api/[controller]")]
