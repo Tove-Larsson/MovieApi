@@ -1,4 +1,4 @@
-﻿namespace MovieApi.Models
+﻿namespace Movie.Core.Models
 {
 	public class MovieDetails
 	{
@@ -8,6 +8,6 @@
 		public int? Budget { get; set; }
 
 		public int MovieId { get; set; }
-		public Movie Movie { get; set; }
+		public VideoMovie Movie { get; set; }
 	}
 }

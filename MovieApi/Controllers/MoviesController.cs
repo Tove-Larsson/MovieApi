@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MovieApi.Data;
 using MovieApi.Dtos;
-using MovieApi.Models;
+using Movie.Core.Models;
 
 [Route("api/[controller]")]
 [ApiController]
@@ -18,7 +18,7 @@ public class MoviesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<MovieDto>>> GetMovie(string? genre, int? year)
     {
-		IQueryable<Movie> query = _context.Movies;
+		IQueryable<VideoMovie> query = _context.Movies;
 
 		if (genre != null)
 		{
@@ -145,7 +145,7 @@ public class MoviesController : ControllerBase
     public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto movieCreateDto)
     {
         // Creates a new movie entity and copy the values from the incoming DTO
-        var entity = new Movie
+        var entity = new VideoMovie
         {
             Title = movieCreateDto.Title,
             Year = movieCreateDto.Year,

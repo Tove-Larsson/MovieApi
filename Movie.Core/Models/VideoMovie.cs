@@ -1,6 +1,6 @@
-﻿namespace MovieApi.Models
+﻿namespace Movie.Core.Models
 {
-	public class Movie
+	public class VideoMovie
 	{
 		public int Id {  get; set; }
 		public string Title { get; set; }

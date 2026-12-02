@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using MovieApi.Models;
+using Movie.Core.Models;
 
 namespace MovieApi.Data
 {
@@ -9,8 +9,8 @@ namespace MovieApi.Data
 		{
 			base.OnModelCreating(modelBuilder);
 
-			modelBuilder.Entity<Movie>().HasData(
-				new Movie
+			modelBuilder.Entity<VideoMovie>().HasData(
+				new VideoMovie
 				{
 					Id = 1,
 					Title = "The Fellowship of the Ring",
@@ -18,7 +18,7 @@ namespace MovieApi.Data
 					Genre = "Fantasy",
 					Duration = 178
 				},
-				new Movie
+				new VideoMovie
 				{
 					Id = 2,
 					Title = "The Two Towers",
@@ -27,7 +27,7 @@ namespace MovieApi.Data
 					Duration = 179,
 
 				},
-				new Movie
+				new VideoMovie
 				{
 					Id = 3,
 					Title = "The return of the king",
@@ -76,6 +76,14 @@ namespace MovieApi.Data
 				new Actor { Id = 2, Name = "Ian McKellen", BirthYear = 1939 },
 				new Actor { Id = 3, Name = "Viggo Mortensen", BirthYear = 1958});
 
+			modelBuilder.Entity<MovieActor>()
+				.HasKey(ma => 
+				new
+				{
+					ma.MovieId,
+					ma.ActorId
+				});
+
 			modelBuilder.Entity<MovieActor>().HasData(
 				new MovieActor { MovieId = 1, ActorId = 1, Role = "Frodo" },
 				new MovieActor { MovieId = 1, ActorId = 2, Role = "Gandalf the grey" },
@@ -92,7 +100,7 @@ namespace MovieApi.Data
 
 		}
 
-		public DbSet<Movie> Movies { get; set; }
+		public DbSet<VideoMovie> Movies { get; set; }
 
 		public DbSet<MovieDetails> MovieDetails { get; set; }
 

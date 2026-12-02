@@ -25,4 +25,8 @@
     <Folder Include="Controllers\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Movie.Data\Movie.Data.csproj" />
+  </ItemGroup>
+
 </Project>

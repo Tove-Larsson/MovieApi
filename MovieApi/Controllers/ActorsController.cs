@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using MovieApi.Models;
+using Movie.Core.Models;
 using MovieApi.Data;
 using MovieApi.Dtos;
 

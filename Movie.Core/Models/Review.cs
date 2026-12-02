@@ -1,4 +1,4 @@
-﻿namespace MovieApi.Models
+﻿namespace Movie.Core.Models
 {
 	public class Review
 	{
@@ -7,6 +7,6 @@
 		public string? Comment { get; set; }
 		public int Rating { get; set; }
 		public int MovieId { get; set; }
-		public Movie Movie { get; set; }
+		public VideoMovie Movie { get; set; }
 	}
 }
