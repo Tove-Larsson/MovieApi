@@ -8,6 +8,10 @@ namespace Movie.Data.Repositories
 	{
 		public IMovieRepository Movies => new MovieRepository(context);
 
+		public IActorRepository Actors => new ActorRepository(context);
+
+		public IReviewRepository Reviews => new ReviewRepository(context);
+
 		public Task CompleteAsync()
 		{
 			return context.SaveChangesAsync();
