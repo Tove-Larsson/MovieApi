@@ -11,5 +11,7 @@ namespace Movie.Core.DomainContracts
 		void Update(Review review);
 		void Remove(Review review);
 
+		Task<IEnumerable<Review>> ByMovieAsync(int movieId);
+
 	}
 }

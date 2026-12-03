@@ -35,5 +35,12 @@ namespace Movie.Data.Repositories
 		{
 			context.Reviews.Update(review);
 		}
+
+		public async Task<IEnumerable<Review>> ByMovieAsync(int movieId)
+		{
+			return await context.Reviews
+				.Where(r => r.MovieId == movieId)
+				.ToListAsync();
+		}
 	}
 }

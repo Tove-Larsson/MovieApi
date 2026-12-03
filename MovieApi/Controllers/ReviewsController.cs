@@ -1,24 +1,26 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Movie.Core.Models;
-using Movie.Data;
 using Movie.Core.Dtos;
+using Movie.Core.DomainContracts;
 
 [Route("api/[controller]")]
 [ApiController]
 public class ReviewsController : ControllerBase
 {
-    private readonly MovieApiContext _context;
-    public ReviewsController(MovieApiContext context)
+    private readonly IUnitOfWork _unitOfWork;
+    public ReviewsController(IUnitOfWork unitOfWork)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
     }
 
     // GET: api/Reviews
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ReviewDto>>> GetReview()
     {
-        var reviews = await _context.Reviews
+        var reviews = await _unitOfWork.Reviews.GetAllAsync();
+
+        var reviewDtos = reviews
             .Select(r => new ReviewDto
             {
                 Id = r.Id,
@@ -26,39 +28,39 @@ public class ReviewsController : ControllerBase
                 Comment = r.Comment,
                 Rating = r.Rating,
             })
-            .ToListAsync();
+            .ToList();
+     
 
-        return reviews;
+        return reviewDtos;
     }
 
     // GET: api/Reviews/5
     [HttpGet("{id}")]
     public async Task<ActionResult<ReviewDto>> GetReview(int id)
     {
-        var review = await _context.Reviews
-            .Where(r => r.Id == id)
-            .Select(r => new ReviewDto
-            {
-                Id = r.Id,
-                ReviewerName = r.ReviewerName,
-                Comment = r.Comment,
-                Rating = r.Rating,
-            })
-            .FirstOrDefaultAsync();
+        var entity = await _unitOfWork.Reviews.GetAsync(id);
 
-        if (review == null)
+		if (entity == null)
+		{
+			return NotFound();
+		}
+
+		var reviewDto = new ReviewDto
         {
-            return NotFound();
-        }
+            Id = entity.Id,
+            ReviewerName = entity.ReviewerName,
+            Comment = entity.Comment,
+            Rating = entity.Rating,
+        };
 
-        return review;
+        return reviewDto;
     }
 
     // PUT: api/Reviews/5
     [HttpPut("{id}")]
     public async Task<IActionResult> PutReview(int id, ReviewUpdateDto reviewUpdateDto)
     {
-        var entity = await _context.Reviews.FindAsync(id);
+        var entity = await _unitOfWork.Reviews.GetAsync(id);
 
         if (entity == null)
         {
@@ -71,7 +73,7 @@ public class ReviewsController : ControllerBase
 
         try
         {
-            await _context.SaveChangesAsync();
+            await _unitOfWork.CompleteAsync();
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -85,31 +87,32 @@ public class ReviewsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteReview(int id)
     {
-        var review = await _context.Reviews.FindAsync(id);
-        if (review == null)
-        {
-            return NotFound();
-        }
+		var review = await _unitOfWork.Reviews.GetAsync(id);
+		if (review == null)
+		{
+			return NotFound();
+		}
 
-        _context.Reviews.Remove(review);
-        await _context.SaveChangesAsync();
+		_unitOfWork.Reviews.Remove(review);
+		await _unitOfWork.CompleteAsync();
 
-        return NoContent();
-    }
+		return NoContent();
+	}
 
     // GET /api/movies/{movieId}/reviews
     [HttpGet("~/api/movies/{movieId}/reviews")]
     public async Task<ActionResult<IEnumerable<ReviewDto>>> GetReviewsForMovie(int movieId)
     {
-        var movie = await _context.Movies.FindAsync(movieId);
+        var movieExists = await _unitOfWork.Movies.AnyAsync(movieId);
 
-        if (movie == null)
+        if (!movieExists)
         {
             return NotFound();
         }
-
-        var reviews = await _context.Reviews
-            .Where(r => r.MovieId == movieId)
+		
+        var reviews = await _unitOfWork.Reviews.ByMovieAsync(movieId);
+        
+        var reviewDtos = reviews
             .Select(r => new ReviewDto
             {
                 Id = r.Id,
@@ -117,18 +120,18 @@ public class ReviewsController : ControllerBase
                 Comment = r.Comment,
                 Rating = r.Rating
             })
-            .ToListAsync();
+            .ToList();
 
-        return reviews;
+		return reviewDtos;
     }
 
     // POST /api/movies/{movieId}/reviews
     [HttpPost("~/api/movies/{movieId}/reviews")]
     public async Task<ActionResult<ReviewDto>> PostReviewToMovie(int movieId, ReviewCreateDto reviewCreateDto)
     {
-		var movie = await _context.Movies.FindAsync(movieId);
+		var movieExist = await _unitOfWork.Movies.AnyAsync(movieId);
 
-		if (movie == null)
+		if (!movieExist)
 		{
 			return NotFound();
 		}
@@ -141,8 +144,8 @@ public class ReviewsController : ControllerBase
             MovieId = movieId
         };
 
-        _context.Reviews.Add(entity);
-        await _context.SaveChangesAsync();
+        _unitOfWork.Reviews.Add(entity);
+        await _unitOfWork.CompleteAsync();
 
         var reviewDto = new ReviewDto
         {
