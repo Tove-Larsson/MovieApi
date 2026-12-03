@@ -1,6 +1,6 @@
-﻿using Movie.Core.DomainContracts;
+﻿using Microsoft.EntityFrameworkCore;
+using Movie.Core.DomainContracts;
 using Movie.Core.Models;
-using Microsoft.EntityFrameworkCore;
 
 namespace Movie.Data.Repositories
 {
@@ -16,9 +16,21 @@ namespace Movie.Data.Repositories
 			return context.Movies.AnyAsync(m => m.Id == id);
 		}
 
-		public async Task<IEnumerable<VideoMovie>> GetAllAsync()
+		public async Task<IEnumerable<VideoMovie>> GetAllAsync(string? genre = null, int? year = null)
 		{
-			return await context.Movies.ToListAsync();
+			IQueryable<VideoMovie> query = context.Movies;
+
+			if (genre != null)
+			{
+				query = query.Where(m => m.Genre.Contains(genre));
+			}
+
+			if (year.HasValue)
+			{
+				query = query.Where(m => m.Year == year);
+			}
+
+			return await query.ToListAsync();
 		}
 
 		public async Task<VideoMovie?> GetAsync(int id, bool includeActors = false)
@@ -41,6 +53,17 @@ namespace Movie.Data.Repositories
 		public void Update(VideoMovie movie)
 		{
 			context.Movies.Update(movie);
+		}
+
+		public async Task<VideoMovie?> GetWithDetailsAsync(int id)
+		{
+			var query = context.Movies
+				.Include(m => m.MovieDetails)
+				.Include(m => m.Reviews)
+				.Include(m => m.MovieActors)
+				.ThenInclude(ma => ma.Actor);
+
+			return await query.FirstOrDefaultAsync(m => m.Id == id);
 		}
 	}
 }

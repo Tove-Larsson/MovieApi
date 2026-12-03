@@ -6,16 +6,12 @@ using Movie.Core.DomainContracts;
 
 [Route("api/[controller]")]
 [ApiController]
-public class ReviewsController : ControllerBase
+public class ReviewsController(IUnitOfWork unitOfWork) : ControllerBase
 {
-    private readonly IUnitOfWork _unitOfWork;
-    public ReviewsController(IUnitOfWork unitOfWork)
-    {
-        _unitOfWork = unitOfWork;
-    }
+    private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
-    // GET: api/Reviews
-    [HttpGet]
+	// GET: api/Reviews
+	[HttpGet]
     public async Task<ActionResult<IEnumerable<ReviewDto>>> GetReview()
     {
         var reviews = await _unitOfWork.Reviews.GetAllAsync();
