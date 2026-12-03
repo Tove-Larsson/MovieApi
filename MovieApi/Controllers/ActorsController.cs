@@ -1,62 +1,63 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Movie.Core.Models;
-using Movie.Data;
 using Movie.Core.Dtos;
+using Movie.Core.DomainContracts;
 
 [Route("api/[controller]")]
 [ApiController]
 public class ActorsController : ControllerBase
 {
-    private readonly MovieApiContext _context;
-    public ActorsController(MovieApiContext context)
+    private readonly IUnitOfWork _unitOfWork;
+    public ActorsController(IUnitOfWork unitOfWork)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
     }
 
     // GET: api/Actors
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ActorDto>>> GetActor()
     {
-		var actor = await _context.Actors
-			.Select(a => new ActorDto
-			{
-				Id = a.Id,
-                Name = a.Name,
-                BirthYear = a.BirthYear
-			})
-			.ToListAsync();
+        var actors = await _unitOfWork.Actors.GetAllAsync();
 
-        return actor;
-    }
-
-    // GET: api/Actors/5
-    [HttpGet("{id}")]
-    public async Task<ActionResult<ActorDto>> GetActor(int id)
-    {
-        var actor = await _context.Actors
-            .Where(a => a.Id == id)
+        var actorDtos = actors
             .Select(a => new ActorDto
             {
                 Id = a.Id,
                 Name = a.Name,
                 BirthYear = a.BirthYear
             })
-            .FirstOrDefaultAsync();
+            .ToList();
 
-        if (actor == null)
+        return actorDtos;
+    }
+
+    // GET: api/Actors/5
+    [HttpGet("{id}")]
+    public async Task<ActionResult<ActorDto>> GetActor(int id)
+    {
+        var entity = await _unitOfWork.Actors.GetAsync(id);
+
+        if (entity == null)
         {
             return NotFound();
         }
 
-        return actor;
+        var reviewDto = new ActorDto
+        {
+            Id = entity.Id,
+            Name = entity.Name,
+            BirthYear = entity.BirthYear
+        };
+
+        return reviewDto;
     }
 
     // PUT: api/Actors/5
     [HttpPut("{id}")]
     public async Task<IActionResult> PutActor(int id, ActorUpdateDto actorUpdateDto)
     {
-        var entity = await _context.Actors.FindAsync(id);
+        var entity = await _unitOfWork.Actors.GetAsync(id);
 
         if (entity == null)
         {
@@ -68,7 +69,7 @@ public class ActorsController : ControllerBase
 
         try
         {
-            await _context.SaveChangesAsync();
+            await _unitOfWork.CompleteAsync();
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -88,8 +89,8 @@ public class ActorsController : ControllerBase
             BirthYear = createActorDto.BirthYear,
         };
         
-        _context.Actors.Add(entity);
-        await _context.SaveChangesAsync();
+        _unitOfWork.Actors.Add(entity);
+        await _unitOfWork.CompleteAsync();
 
         var actorDto = new ActorDto
         {
@@ -105,14 +106,15 @@ public class ActorsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteActor(int id)
     {
-        var actor = await _context.Actors.FindAsync(id);
+        var actor = await _unitOfWork.Actors.GetAsync(id);
+
         if (actor == null)
         {
             return NotFound();
         }
 
-        _context.Actors.Remove(actor);
-        await _context.SaveChangesAsync();
+        _unitOfWork.Actors.Remove(actor);
+        await _unitOfWork.CompleteAsync();
 
         return NoContent();
     }
@@ -121,16 +123,14 @@ public class ActorsController : ControllerBase
 	[HttpPost("~/api/movies/{movieId}/actors/{actorId}")]
     public async Task<ActionResult> PostActorToMovie(int movieId, int actorId)
     {
-		var movie = await _context.Movies
-            .Include(m => m.MovieActors)
-            .FirstOrDefaultAsync(m => m.Id == movieId);
+        var movie = await _unitOfWork.Movies.GetAsync(movieId, true);
 
 		if (movie == null)
 		{
 			return NotFound();
 		}
 
-		var actor = await _context.Actors.FindAsync(actorId);
+        var actor = await _unitOfWork.Actors.GetAsync(actorId);
 
         if (actor == null)
         {
@@ -149,26 +149,23 @@ public class ActorsController : ControllerBase
 		};
 
 		movie.MovieActors.Add(movieActor);
-		await _context.SaveChangesAsync();
+        await _unitOfWork.CompleteAsync();
 
 		return NoContent();
-
 	}
 
     // POST /api/movies/{movieId}/actors
     [HttpPost("~/api/movies/{movieId}/actors")]
     public async Task<ActionResult> PostMovieActor(int movieId, MovieActorCreateDto movieActorCreateDto)
     {
-		var movie = await _context.Movies
-			.Include(m => m.MovieActors)
-			.FirstOrDefaultAsync(m => m.Id == movieId);
+		var movie = await _unitOfWork.Movies.GetAsync(movieId, true);
 
 		if (movie == null)
 		{
 			return NotFound();
 		}
 
-		var actor = await _context.Actors.FindAsync(movieActorCreateDto.ActorId);
+		var actor = await _unitOfWork.Actors.GetAsync(movieActorCreateDto.ActorId);
 
 		if (actor == null)
 		{
@@ -189,7 +186,7 @@ public class ActorsController : ControllerBase
 		};
 
 		movie.MovieActors.Add(movieActor);
-		await _context.SaveChangesAsync();
+        await _unitOfWork.CompleteAsync();
 
 		return NoContent();
 	}

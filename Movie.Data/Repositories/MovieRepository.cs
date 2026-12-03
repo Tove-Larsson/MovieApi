@@ -21,9 +21,16 @@ namespace Movie.Data.Repositories
 			return await context.Movies.ToListAsync();
 		}
 
-		public Task<VideoMovie?> GetAsync(int id)
+		public async Task<VideoMovie?> GetAsync(int id, bool includeActors = false)
 		{
-			return context.Movies.SingleOrDefaultAsync(m => m.Id == id);
+			IQueryable<VideoMovie> query = context.Movies;
+
+			if (includeActors)
+			{
+				query = query.Include(m => m.MovieActors);
+			}
+
+			return await query.FirstOrDefaultAsync(m => m.Id == id);
 		}
 
 		public void Remove(VideoMovie movie)
