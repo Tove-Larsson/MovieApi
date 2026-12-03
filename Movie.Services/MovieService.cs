@@ -1,0 +1,155 @@
+﻿using Microsoft.EntityFrameworkCore;
+using Movie.Core.DomainContracts;
+using Movie.Core.Dtos;
+using Movie.Core.Models;
+using Movie.Service.Contracts;
+
+namespace Movie.Services
+{
+	public class MovieService(IUnitOfWork unitOfWork) : IMovieService
+	{
+		public async Task<MovieDto> CreateMovieAsync(MovieCreateDto movieCreateDto)
+		{
+			var entity = new VideoMovie
+			{
+				Title = movieCreateDto.Title,
+				Year = movieCreateDto.Year,
+				Genre = movieCreateDto.Genre,
+				Duration = movieCreateDto.Duration
+			};
+
+			unitOfWork.Movies.Add(entity);
+			await unitOfWork.CompleteAsync();
+
+			var movieDto = new MovieDto
+			{
+				Id = entity.Id,
+				Title = entity.Title,
+				Year = entity.Year,
+				Genre = entity.Genre,
+				Duration = entity.Duration
+			};
+
+			return movieDto;
+		}
+
+		public async Task<bool> DeleteMovieAsync(int id)
+		{
+			var movie = await unitOfWork.Movies.GetAsync(id);
+			if (movie == null)
+			{
+				return false;
+			}
+
+			unitOfWork.Movies.Remove(movie);
+			await unitOfWork.CompleteAsync();
+
+			return true;
+		}
+
+		public async Task<MovieDto?> GetMovieByIdAsync(int id)
+		{
+			var movie = await unitOfWork.Movies.GetAsync(id);
+
+			if (movie == null)
+			{
+				return null;
+			}
+
+			var movieDto = new MovieDto
+			{
+				Id = movie.Id,
+				Title = movie.Title,
+				Year = movie.Year,
+				Genre = movie.Genre,
+				Duration = movie.Duration
+			};
+
+			return movieDto;
+		}
+
+		public async Task<MovieDetailDto?> GetMovieDetailsAsync(int id)
+		{
+			var movie = await unitOfWork.Movies.GetWithDetailsAsync(id);
+
+			if (movie == null)
+			{
+				return null;
+			}
+
+			var movieDetailDto = new MovieDetailDto
+			{
+				Synopsis = movie.MovieDetails?.Synopsis,
+				Language = movie.MovieDetails?.Language,
+				Budget = movie.MovieDetails?.Budget,
+				Movie = new MovieDto
+				{
+					Id = movie.Id,
+					Title = movie.Title,
+					Year = movie.Year,
+					Genre = movie.Genre,
+					Duration = movie.Duration
+				},
+				Actors = movie.MovieActors.Select(ma => new ActorDto
+				{
+					Id = ma.Actor.Id,
+					Name = ma.Actor.Name,
+					BirthYear = ma.Actor.BirthYear,
+				}).ToList(),
+				Reviews = movie.Reviews.Select(r => new ReviewDto
+				{
+					Id = r.Id,
+					ReviewerName = r.ReviewerName,
+					Comment = r.Comment,
+					Rating = r.Rating
+				}).ToList()
+			};
+
+			return movieDetailDto;
+		}
+
+		public async Task<IEnumerable<MovieDto>> GetMoviesAsync(string? genre, int? year)
+		{
+			var movies = await unitOfWork.Movies.GetAllAsync(genre, year);
+
+			var movieDto = movies
+				.Select(m => new MovieDto
+				{
+					Id = m.Id,
+					Title = m.Title,
+					Year = m.Year,
+					Genre = m.Genre,
+					Duration = m.Duration,
+				})
+				.ToList();
+
+			return movieDto;
+		}
+
+		public async Task<bool> UpdateMovieAsync(int id, MovieUpdateDto updateMovieDto)
+		{
+			var entity = await unitOfWork.Movies.GetAsync(id);
+
+			if (entity == null)
+			{
+				return false;
+			}
+
+			entity.Title = updateMovieDto.Title;
+			entity.Year = updateMovieDto.Year;
+			entity.Genre = updateMovieDto.Genre;
+			entity.Duration = updateMovieDto.Duration;
+
+			try
+			{
+				await unitOfWork.CompleteAsync();
+			}
+			catch (DbUpdateConcurrencyException)
+			{
+				throw;
+			}
+
+			return true;
+		}
+	}
+}
