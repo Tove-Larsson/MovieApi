@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Movie.Core.Models;
 
-namespace MovieApi.Data
+namespace Movie.Data
 {
 	public class MovieApiContext(DbContextOptions<MovieApiContext> options) : DbContext(options)
 	{
