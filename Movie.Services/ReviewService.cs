@@ -1,39 +1,143 @@
-﻿using Movie.Core.DomainContracts;
+﻿using Microsoft.EntityFrameworkCore;
+using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
+using Movie.Core.Models;
 using Movie.Service.Contracts;
 
 namespace Movie.Services
 {
 	internal class ReviewService(IUnitOfWork unitOfWork) : IReviewService
 	{
-		public Task<ReviewDto?> CreateReviewForMovieAsync(int movieId, ReviewCreateDto reviewCreateDto)
+		public async Task<ReviewDto?> CreateReviewForMovieAsync(int movieId, ReviewCreateDto reviewCreateDto)
 		{
-			throw new NotImplementedException();
+			var movieExist = await unitOfWork.Movies.AnyAsync(movieId);
+
+			if (!movieExist)
+			{
+				return null;
+			}
+
+			var entity = new Review
+			{
+				ReviewerName = reviewCreateDto.ReviewerName,
+				Comment = reviewCreateDto.Comment,
+				Rating = reviewCreateDto.Rating,
+				MovieId = movieId
+			};
+
+			unitOfWork.Reviews.Add(entity);
+			await unitOfWork.CompleteAsync();
+
+			var reviewDto = new ReviewDto
+			{
+				Id = entity.Id,
+				ReviewerName = entity.ReviewerName,
+				Comment = entity.Comment,
+				Rating = entity.Rating,
+			};
+
+			return reviewDto;
 		}
 
-		public Task<bool> DeleteReviewAsync(int id)
+		public async Task<bool> DeleteReviewAsync(int id)
 		{
-			throw new NotImplementedException();
+			var review = await unitOfWork.Reviews.GetAsync(id);
+
+			if (review == null)
+			{
+				return false;
+			}
+
+			unitOfWork.Reviews.Remove(review);
+			await unitOfWork.CompleteAsync();
+
+			return true;
 		}
 
-		public Task<ReviewDto?> GetReviewByIdAsync(int id)
+		public async Task<ReviewDto?> GetReviewByIdAsync(int id)
 		{
-			throw new NotImplementedException();
+			var entity = await unitOfWork.Reviews.GetAsync(id);
+
+			if (entity == null)
+			{
+				return null;
+			}
+
+			var reviewDto = new ReviewDto
+			{
+				Id = entity.Id,
+				ReviewerName = entity.ReviewerName,
+				Comment = entity.Comment,
+				Rating = entity.Rating,
+			};
+
+			return reviewDto;
 		}
 
-		public Task<IEnumerable<ReviewDto>> GetReviewsAsync()
+		public async Task<IEnumerable<ReviewDto>> GetReviewsAsync()
 		{
-			throw new NotImplementedException();
+			var reviews = await unitOfWork.Reviews.GetAllAsync();
+
+			var reviewDtos = reviews
+				.Select(r => new ReviewDto
+				{
+					Id = r.Id,
+					ReviewerName = r.ReviewerName,
+					Comment = r.Comment,
+					Rating = r.Rating,
+				})
+				.ToList();
+
+			return reviewDtos;
 		}
 
-		public Task<IEnumerable<ReviewDto>?> GetReviewsForMovieAsync(int movieId)
+		public async Task<IEnumerable<ReviewDto>?> GetReviewsForMovieAsync(int movieId)
 		{
-			throw new NotImplementedException();
+			var movieExists = await unitOfWork.Movies.AnyAsync(movieId);
+
+			if (!movieExists)
+			{
+				return null;
+			}
+
+			var reviews = await unitOfWork.Reviews.ByMovieAsync(movieId);
+
+			var reviewDtos = reviews
+				.Select(r => new ReviewDto
+				{
+					Id = r.Id,
+					ReviewerName = r.ReviewerName,
+					Comment = r.Comment,
+					Rating = r.Rating
+				})
+				.ToList();
+
+			return reviewDtos;
 		}
 
-		public Task<bool> UpdateReviewAsync(int id, ReviewUpdateDto reviewUpdateDto)
+		public async Task<bool> UpdateReviewAsync(int id, ReviewUpdateDto reviewUpdateDto)
 		{
-			throw new NotImplementedException();
+			var entity = await unitOfWork.Reviews.GetAsync(id);
+
+			if (entity == null)
+			{
+				return false;
+			}
+
+			entity.ReviewerName = reviewUpdateDto.ReviewerName;
+			entity.Comment = reviewUpdateDto.Comment;
+			entity.Rating = reviewUpdateDto.Rating;
+
+			try
+			{
+				await unitOfWork.CompleteAsync();
+			}
+			catch (DbUpdateConcurrencyException)
+			{
+				throw;
+			}
+
+			return true;
 		}
 	}
 }

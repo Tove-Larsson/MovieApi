@@ -25,14 +25,14 @@ public class ActorsController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<ActorDto>> GetActor(int id)
     {
-        var reviewDto = await _serviceManager.ActorService.GetActorByIdAsync(id);
+        var actorDto = await _serviceManager.ActorService.GetActorByIdAsync(id);
 
-        if (reviewDto == null)
+        if (actorDto == null)
         {
             return NotFound();
         }
 
-        return reviewDto;
+        return actorDto;
     }
 
     // PUT: api/Actors/5
