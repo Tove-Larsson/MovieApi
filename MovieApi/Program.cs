@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Movie.Core.DomainContracts;
 using Movie.Data;
 using Movie.Data.Repositories;
+using Movie.Service.Contracts;
+using Movie.Services;
 
 namespace MovieApi
 {
@@ -16,6 +18,7 @@ namespace MovieApi
 			builder.Services.AddDbContext<MovieApiContext>(options =>
 			options.UseSqlServer(connectionString));
 			builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+			builder.Services.AddScoped<IServiceManager, ServiceManager>();
 
 			// Add services to the container.
 

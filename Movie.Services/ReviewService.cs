@@ -1,9 +1,10 @@
-﻿using Movie.Core.Dtos;
+﻿using Movie.Core.DomainContracts;
+using Movie.Core.Dtos;
 using Movie.Service.Contracts;
 
 namespace Movie.Services
 {
-	internal class ReviewService : IReviewService
+	internal class ReviewService(IUnitOfWork unitOfWork) : IReviewService
 	{
 		public Task<ReviewDto?> CreateReviewForMovieAsync(int movieId, ReviewCreateDto reviewCreateDto)
 		{

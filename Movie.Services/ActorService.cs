@@ -1,4 +1,5 @@
-﻿using Movie.Core.Dtos;
+﻿using Movie.Core.DomainContracts;
+using Movie.Core.Dtos;
 using Movie.Service.Contracts;
 using System;
 using System.Collections.Generic;
@@ -6,7 +7,7 @@ using System.Text;
 
 namespace Movie.Services
 {
-	internal class ActorService : IActorService
+	internal class ActorService(IUnitOfWork unitOfWork) : IActorService
 	{
 		public Task<bool> AddActorToMovieAsync(int movieId, int actorId)
 		{

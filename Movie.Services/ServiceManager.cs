@@ -1,13 +1,14 @@
-﻿using Movie.Service.Contracts;
+﻿using Movie.Core.DomainContracts;
+using Movie.Service.Contracts;
 
 namespace Movie.Services
 {
-	public class ServiceManager : IServiceManager
+	public class ServiceManager(IUnitOfWork unitOfWork) : IServiceManager
 	{
-		public IMovieService MovieService => throw new NotImplementedException();
+		public IMovieService MovieService => new MovieService(unitOfWork);
 
-		public IActorService ActorService => throw new NotImplementedException();
+		public IActorService ActorService => new ActorService(unitOfWork);
 
-		public IReviewService ReviewService => throw new NotImplementedException();
+		public IReviewService ReviewService => new ReviewService(unitOfWork);
 	}
 }
