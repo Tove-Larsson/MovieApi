@@ -1,47 +1,174 @@
-﻿using Movie.Core.DomainContracts;
+﻿using Microsoft.EntityFrameworkCore;
+using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
+using Movie.Core.Models;
 using Movie.Service.Contracts;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Movie.Services
 {
 	internal class ActorService(IUnitOfWork unitOfWork) : IActorService
 	{
-		public Task<bool> AddActorToMovieAsync(int movieId, int actorId)
+		public async Task<bool> AddActorToMovieAsync(int movieId, int actorId)
 		{
-			throw new NotImplementedException();
+			var movie = await unitOfWork.Movies.GetAsync(movieId, true);
+
+			if (movie == null)
+			{
+				return false;
+			}
+
+			var actor = await unitOfWork.Actors.GetAsync(actorId);
+
+			if (actor == null)
+			{
+				return false;
+			}
+
+			if (movie.MovieActors.Any(a => a.ActorId == actorId))
+			{
+				return false;
+			}
+
+			var movieActor = new MovieActor
+			{
+				MovieId = movieId,
+				ActorId = actorId
+			};
+
+			movie.MovieActors.Add(movieActor);
+			await unitOfWork.CompleteAsync();
+
+			return true;
 		}
 
-		public Task<bool> AddMovieActorAsync(int movieId, MovieActorCreateDto movieActorCreateDto)
+		public async Task<bool> AddMovieActorAsync(int movieId, MovieActorCreateDto movieActorCreateDto)
 		{
-			throw new NotImplementedException();
+			var movie = await unitOfWork.Movies.GetAsync(movieId, true);
+
+			if (movie == null)
+			{
+				return false;
+			}
+
+			var actor = await unitOfWork.Actors.GetAsync(movieActorCreateDto.ActorId);
+
+			if (actor == null)
+			{
+				return false;
+			}
+
+			if (movie.MovieActors.Any(a => a.ActorId == movieActorCreateDto.ActorId))
+			{
+				return false;
+			}
+
+			var movieActor = new MovieActor
+			{
+				MovieId = movieId,
+				ActorId = movieActorCreateDto.ActorId,
+				Role = movieActorCreateDto.Role,
+
+			};
+
+			movie.MovieActors.Add(movieActor);
+			await unitOfWork.CompleteAsync();
+
+			return true;
 		}
 
-		public Task<ActorDto> CreateActorAsync(ActorCreateDto actorCreateDto)
+		public async Task<ActorDto> CreateActorAsync(ActorCreateDto actorCreateDto)
 		{
-			throw new NotImplementedException();
+			var entity = new Actor
+			{
+				Name = actorCreateDto.Name,
+				BirthYear = actorCreateDto.BirthYear,
+			};
+
+			unitOfWork.Actors.Add(entity);
+			await unitOfWork.CompleteAsync();
+
+			var actorDto = new ActorDto
+			{
+				Id = entity.Id,
+				Name = entity.Name,
+				BirthYear = entity.BirthYear
+			};
+
+			return actorDto;
 		}
 
-		public Task<bool> DeleteActorAsync(int id)
+		public async Task<bool> DeleteActorAsync(int id)
 		{
-			throw new NotImplementedException();
+			var actor = await unitOfWork.Actors.GetAsync(id);
+
+			if (actor == null)
+			{
+				return false;
+			}
+
+			unitOfWork.Actors.Remove(actor);
+			await unitOfWork.CompleteAsync();
+
+			return true;
 		}
 
-		public Task<ActorDto?> GetActorByIdAsync(int id)
+		public async Task<ActorDto?> GetActorByIdAsync(int id)
 		{
-			throw new NotImplementedException();
+			var entity = await unitOfWork.Actors.GetAsync(id);
+
+			if (entity == null)
+			{
+				return null;
+			}
+
+			var reviewDto = new ActorDto
+			{
+				Id = entity.Id,
+				Name = entity.Name,
+				BirthYear = entity.BirthYear
+			};
+
+			return reviewDto;
 		}
 
-		public Task<IEnumerable<ActorDto>> GetActorsAsync()
+		public async Task<IEnumerable<ActorDto>> GetActorsAsync()
 		{
-			throw new NotImplementedException();
+			var actors = await unitOfWork.Actors.GetAllAsync();
+
+			var actorDtos = actors
+				.Select(a => new ActorDto
+				{
+					Id = a.Id,
+					Name = a.Name,
+					BirthYear = a.BirthYear
+				})
+				.ToList();
+
+			return actorDtos;
 		}
 
-		public Task<bool> UpdateActorAsync(int id, ActorUpdateDto actorUpdateDto)
+		public async Task<bool> UpdateActorAsync(int id, ActorUpdateDto actorUpdateDto)
 		{
-			throw new NotImplementedException();
+			var entity = await unitOfWork.Actors.GetAsync(id);
+
+			if (entity == null)
+			{
+				return false;
+			}
+
+			entity.Name = actorUpdateDto.Name;
+			entity.BirthYear = actorUpdateDto.BirthYear;
+
+			try
+			{
+				await unitOfWork.CompleteAsync();
+			}
+			catch (DbUpdateConcurrencyException)
+			{
+				throw;
+			}
+
+			return true;
 		}
 	}
 }
