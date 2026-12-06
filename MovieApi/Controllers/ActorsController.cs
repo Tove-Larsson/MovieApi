@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Movie.Core.Dtos;
+using Movie.Core.Paging;
 using Movie.Service.Contracts;
 
 [Route("api/[controller]")]
@@ -14,9 +15,9 @@ public class ActorsController : ControllerBase
 
     // GET: api/Actors
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ActorDto>>> GetActor()
+    public async Task<ActionResult<PagedResult<ActorDto>>> GetActor([FromQuery] PagingParameters paging)
     {
-        var actorDtos = await _serviceManager.ActorService.GetActorsAsync();
+        var actorDtos = await _serviceManager.ActorService.GetActorsAsync(paging);
 
         return Ok(actorDtos);
     }

@@ -2,6 +2,7 @@
 using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
 using Movie.Core.Models;
+using Movie.Core.Paging;
 using Movie.Service.Contracts;
 
 namespace Movie.Services
@@ -131,11 +132,11 @@ namespace Movie.Services
 			return reviewDto;
 		}
 
-		public async Task<IEnumerable<ActorDto>> GetActorsAsync()
+		public async Task<PagedResult<ActorDto>> GetActorsAsync(PagingParameters paging)
 		{
-			var actors = await unitOfWork.Actors.GetAllAsync();
+			var actors = await unitOfWork.Actors.GetAllAsync(paging);
 
-			var actorDtos = actors
+			var actorDtos = actors.Data
 				.Select(a => new ActorDto
 				{
 					Id = a.Id,
@@ -144,7 +145,11 @@ namespace Movie.Services
 				})
 				.ToList();
 
-			return actorDtos;
+			return new PagedResult<ActorDto>
+			{
+				Data = actorDtos,
+				Meta = actors.Meta
+			};
 		}
 
 		public async Task<bool> UpdateActorAsync(int id, ActorUpdateDto actorUpdateDto)
