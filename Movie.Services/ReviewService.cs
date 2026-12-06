@@ -2,6 +2,7 @@
 using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
 using Movie.Core.Models;
+using Movie.Core.Paging;
 using Movie.Service.Contracts;
 
 namespace Movie.Services
@@ -74,11 +75,11 @@ namespace Movie.Services
 			return reviewDto;
 		}
 
-		public async Task<IEnumerable<ReviewDto>> GetReviewsAsync()
+		public async Task<PagedResult<ReviewDto>> GetReviewsAsync(PagingParameters paging)
 		{
-			var reviews = await unitOfWork.Reviews.GetAllAsync();
+			var reviews = await unitOfWork.Reviews.GetAllAsync(paging);
 
-			var reviewDtos = reviews
+			var reviewDtos = reviews.Data
 				.Select(r => new ReviewDto
 				{
 					Id = r.Id,
@@ -88,10 +89,14 @@ namespace Movie.Services
 				})
 				.ToList();
 
-			return reviewDtos;
+			return new PagedResult<ReviewDto>
+			{
+				Data = reviewDtos,
+				Meta = reviews.Meta
+			};
 		}
 
-		public async Task<IEnumerable<ReviewDto>?> GetReviewsForMovieAsync(int movieId)
+		public async Task<PagedResult<ReviewDto>?> GetReviewsForMovieAsync(int movieId, PagingParameters paging)
 		{
 			var movieExists = await unitOfWork.Movies.AnyAsync(movieId);
 
@@ -100,9 +105,9 @@ namespace Movie.Services
 				return null;
 			}
 
-			var reviews = await unitOfWork.Reviews.ByMovieAsync(movieId);
+			var reviews = await unitOfWork.Reviews.ByMovieAsync(movieId, paging);
 
-			var reviewDtos = reviews
+			var reviewDtos = reviews.Data
 				.Select(r => new ReviewDto
 				{
 					Id = r.Id,
@@ -112,7 +117,11 @@ namespace Movie.Services
 				})
 				.ToList();
 
-			return reviewDtos;
+			return new PagedResult<ReviewDto>
+			{
+				Data = reviewDtos,
+				Meta = reviews.Meta
+			};
 		}
 
 		public async Task<bool> UpdateReviewAsync(int id, ReviewUpdateDto reviewUpdateDto)
