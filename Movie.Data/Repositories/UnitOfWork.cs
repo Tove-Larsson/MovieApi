@@ -1,6 +1,4 @@
-﻿
-
-using Movie.Core.DomainContracts;
+﻿using Movie.Core.DomainContracts;
 
 namespace Movie.Data.Repositories
 {
