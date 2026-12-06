@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Movie.Core.Dtos;
+using Movie.Core.Paging;
 using Movie.Service.Contracts;
 
 [Route("api/[controller]")]
@@ -10,11 +11,11 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
 
 	// GET: api/Movies
 	[HttpGet]
-    public async Task<ActionResult<IEnumerable<MovieDto>>> GetMovie(string? genre, int? year)
+    public async Task<ActionResult<PagedResult<MovieDto>>> GetMovie([FromQuery] PagingParameters paging, string? genre, int? year)
     {
-        var movieDtos = await _serviceManager.MovieService.GetMoviesAsync(genre, year);
+        var pagedMovies = await _serviceManager.MovieService.GetMoviesAsync(paging, genre, year);
 
-		return Ok(movieDtos);
+		return Ok(pagedMovies);
 	}
 
     // GET: api/Movies/5

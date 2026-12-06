@@ -1,10 +1,11 @@
 ﻿using Movie.Core.Dtos;
+using Movie.Core.Paging;
 
 namespace Movie.Service.Contracts
 {
 	public interface IMovieService
 	{
-		Task<IEnumerable<MovieDto>> GetMoviesAsync(string? genre, int? year);
+		Task<PagedResult<MovieDto>> GetMoviesAsync(PagingParameters paging, string? genre, int? year);
 		Task<MovieDto?> GetMovieByIdAsync(int id);
 		Task<MovieDetailDto?> GetMovieDetailsAsync(int id);
 		Task<bool> UpdateMovieAsync(int id, MovieUpdateDto updateMovieDto);

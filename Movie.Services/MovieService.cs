@@ -2,6 +2,7 @@
 using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
 using Movie.Core.Models;
+using Movie.Core.Paging;
 using Movie.Service.Contracts;
 
 namespace Movie.Services
@@ -108,11 +109,11 @@ namespace Movie.Services
 			return movieDetailDto;
 		}
 
-		public async Task<IEnumerable<MovieDto>> GetMoviesAsync(string? genre, int? year)
+		public async Task<PagedResult<MovieDto>> GetMoviesAsync(PagingParameters paging, string? genre, int? year)
 		{
-			var movies = await unitOfWork.Movies.GetAllAsync(genre, year);
+			var movies = await unitOfWork.Movies.GetAllAsync(paging, genre, year);
 
-			var movieDto = movies
+			var movieDtos = movies.Data
 				.Select(m => new MovieDto
 				{
 					Id = m.Id,
@@ -123,7 +124,11 @@ namespace Movie.Services
 				})
 				.ToList();
 
-			return movieDto;
+			return new PagedResult<MovieDto>
+			{
+				Data = movieDtos,
+				Meta = movies.Meta
+			};
 		}
 
 		public async Task<bool> UpdateMovieAsync(int id, MovieUpdateDto updateMovieDto)

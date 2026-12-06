@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Movie.Core.DomainContracts;
 using Movie.Core.Models;
+using Movie.Core.Paging;
 
 namespace Movie.Data.Repositories
 {
@@ -16,7 +17,7 @@ namespace Movie.Data.Repositories
 			return context.Movies.AnyAsync(m => m.Id == id);
 		}
 
-		public async Task<IEnumerable<VideoMovie>> GetAllAsync(string? genre = null, int? year = null)
+		public async Task<PagedResult<VideoMovie>> GetAllAsync(PagingParameters paging, string? genre = null, int? year = null)
 		{
 			IQueryable<VideoMovie> query = context.Movies;
 
@@ -30,7 +31,24 @@ namespace Movie.Data.Repositories
 				query = query.Where(m => m.Year == year);
 			}
 
-			return await query.ToListAsync();
+			var totalItems = await query.CountAsync();
+
+			var items = await query
+				.OrderBy(m => m.Id)
+				.Skip((paging.Page - 1) * paging.PageSize)
+				.Take(paging.PageSize)
+				.ToListAsync();
+
+			return new PagedResult<VideoMovie>
+			{
+				Data = items,
+				Meta = new PagingMetaData
+				{
+					TotalItems = totalItems,
+					CurrentPage = paging.Page,
+					PageSize = paging.PageSize
+				}
+			};
 		}
 
 		public async Task<VideoMovie?> GetAsync(int id, bool includeActors = false)
