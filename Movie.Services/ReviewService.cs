@@ -14,13 +14,13 @@ namespace Movie.Services
 		private const int MaxReviewsOldMovie = 5;
 		private const int OldMovieAgeInYears = 20;
 
-		public async Task<ReviewDto?> CreateReviewForMovieAsync(int movieId, ReviewCreateDto reviewCreateDto)
+		public async Task<ReviewDto> CreateReviewForMovieAsync(int movieId, ReviewCreateDto reviewCreateDto)
 		{
 			var movie = await unitOfWork.Movies.GetAsync(movieId);
 
 			if (movie == null)
 			{
-				return null;
+				throw new NotFoundException($"No movie was found with id {movieId}");
 			}
 
 			var reviewCount = await unitOfWork.Reviews.CountByMovieAsync(movieId);
@@ -56,28 +56,26 @@ namespace Movie.Services
 			return reviewDto;
 		}
 
-		public async Task<bool> DeleteReviewAsync(int id)
+		public async Task DeleteReviewAsync(int id)
 		{
 			var review = await unitOfWork.Reviews.GetAsync(id);
 
 			if (review == null)
 			{
-				return false;
+				throw new NotFoundException($"Review with id {id} was not found");
 			}
 
 			unitOfWork.Reviews.Remove(review);
 			await unitOfWork.CompleteAsync();
-
-			return true;
 		}
 
-		public async Task<ReviewDto?> GetReviewByIdAsync(int id)
+		public async Task<ReviewDto> GetReviewByIdAsync(int id)
 		{
 			var entity = await unitOfWork.Reviews.GetAsync(id);
 
 			if (entity == null)
 			{
-				return null;
+				throw new NotFoundException($"Review with id {id} was not found");
 			}
 
 			var reviewDto = new ReviewDto
@@ -112,13 +110,13 @@ namespace Movie.Services
 			};
 		}
 
-		public async Task<PagedResult<ReviewDto>?> GetReviewsForMovieAsync(int movieId, PagingParameters paging)
+		public async Task<PagedResult<ReviewDto>> GetReviewsForMovieAsync(int movieId, PagingParameters paging)
 		{
 			var movieExists = await unitOfWork.Movies.AnyAsync(movieId);
 
 			if (!movieExists)
 			{
-				return null;
+				throw new NotFoundException($"No movie was found with id {movieId}");
 			}
 
 			var reviews = await unitOfWork.Reviews.ByMovieAsync(movieId, paging);
@@ -140,29 +138,20 @@ namespace Movie.Services
 			};
 		}
 
-		public async Task<bool> UpdateReviewAsync(int id, ReviewUpdateDto reviewUpdateDto)
+		public async Task UpdateReviewAsync(int id, ReviewUpdateDto reviewUpdateDto)
 		{
 			var entity = await unitOfWork.Reviews.GetAsync(id);
 
 			if (entity == null)
 			{
-				return false;
+				throw new NotFoundException($"Review with id {id} was not found");
 			}
 
 			entity.ReviewerName = reviewUpdateDto.ReviewerName;
 			entity.Comment = reviewUpdateDto.Comment;
 			entity.Rating = reviewUpdateDto.Rating;
-
-			try
-			{
-				await unitOfWork.CompleteAsync();
-			}
-			catch (DbUpdateConcurrencyException)
-			{
-				throw;
-			}
-
-			return true;
+			
+			await unitOfWork.CompleteAsync();
 		}
 	}
 }

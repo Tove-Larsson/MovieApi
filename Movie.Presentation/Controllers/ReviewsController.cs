@@ -24,11 +24,6 @@ public class ReviewsController(IServiceManager serviceManager) : ControllerBase
     {
         var reviewDto = await _serviceManager.ReviewService.GetReviewByIdAsync(id);
 
-        if (reviewDto == null)
-        {
-            return NotFound();
-        }
-
         return reviewDto;
     }
 
@@ -36,12 +31,7 @@ public class ReviewsController(IServiceManager serviceManager) : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> PutReview(int id, ReviewUpdateDto reviewUpdateDto)
     {
-        var isUpdated = await _serviceManager.ReviewService.UpdateReviewAsync(id, reviewUpdateDto);
-
-        if (!isUpdated)
-        {
-            return NotFound();
-        }
+        await _serviceManager.ReviewService.UpdateReviewAsync(id, reviewUpdateDto);
         
         return NoContent();
     }
@@ -50,12 +40,7 @@ public class ReviewsController(IServiceManager serviceManager) : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteReview(int id)
     {
-        var isDeleted = await _serviceManager.ReviewService.DeleteReviewAsync(id);
-
-		if (!isDeleted)
-		{
-			return NotFound();
-		}
+        await _serviceManager.ReviewService.DeleteReviewAsync(id);
 
 		return NoContent();
 	}
@@ -66,11 +51,6 @@ public class ReviewsController(IServiceManager serviceManager) : ControllerBase
     {
         var reviewDtos = await _serviceManager.ReviewService.GetReviewsForMovieAsync(movieId, paging);
 
-		if (reviewDtos == null)
-        {
-            return NotFound();
-        }
-
 		return Ok(reviewDtos);
     }
 
@@ -79,11 +59,6 @@ public class ReviewsController(IServiceManager serviceManager) : ControllerBase
     public async Task<ActionResult<ReviewDto>> PostReviewToMovie(int movieId, ReviewCreateDto reviewCreateDto)
     {
         var reviewDto = await _serviceManager.ReviewService.CreateReviewForMovieAsync(movieId, reviewCreateDto);
-
-        if (reviewDto == null)
-        {
-            return NotFound();
-        }
 
         return CreatedAtAction(nameof(GetReview), new { id = reviewDto.Id }, reviewDto);
 	}
