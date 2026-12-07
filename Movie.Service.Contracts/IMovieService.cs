@@ -9,7 +9,7 @@ namespace Movie.Service.Contracts
 		Task<MovieDto?> GetMovieByIdAsync(int id);
 		Task<MovieDetailDto?> GetMovieDetailsAsync(int id);
 		Task<bool> UpdateMovieAsync(int id, MovieUpdateDto updateMovieDto);
-		Task<MovieDto> CreateMovieAsync(MovieCreateDto movieCreateDto);
+		Task<MovieDto?> CreateMovieAsync(MovieCreateDto movieCreateDto);
 		Task<bool> DeleteMovieAsync(int id);
 	}
 }

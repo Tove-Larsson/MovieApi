@@ -21,7 +21,7 @@ namespace Movie.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("MovieApi.Models.Actor", b =>
+            modelBuilder.Entity("Movie.Core.Models.Actor", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -38,7 +38,7 @@ namespace Movie.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Actors", (string)null);
+                    b.ToTable("Actors");
 
                     b.HasData(
                         new
@@ -61,7 +61,7 @@ namespace Movie.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("MovieApi.Models.Movie", b =>
+            modelBuilder.Entity("Movie.Core.Models.Genre", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -69,52 +69,38 @@ namespace Movie.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("Duration")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Genre")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Year")
-                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Movies", (string)null);
+                    b.ToTable("Genres");
 
                     b.HasData(
                         new
                         {
                             Id = 1,
-                            Duration = 178,
-                            Genre = "Fantasy",
-                            Title = "The Fellowship of the Ring",
-                            Year = 2001
+                            Name = "Sci-Fi"
                         },
                         new
                         {
                             Id = 2,
-                            Duration = 179,
-                            Genre = "Fantasy",
-                            Title = "The Two Towers",
-                            Year = 2002
+                            Name = "Fantasy"
                         },
                         new
                         {
                             Id = 3,
-                            Duration = 201,
-                            Genre = "Fantasy",
-                            Title = "The return of the king",
-                            Year = 2003
+                            Name = "Drama"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Documentary"
                         });
                 });
 
-            modelBuilder.Entity("MovieApi.Models.MovieActor", b =>
+            modelBuilder.Entity("Movie.Core.Models.MovieActor", b =>
                 {
                     b.Property<int>("MovieId")
                         .HasColumnType("int");
@@ -129,7 +115,7 @@ namespace Movie.Data.Migrations
 
                     b.HasIndex("ActorId");
 
-                    b.ToTable("MovieActors", (string)null);
+                    b.ToTable("MovieActors");
 
                     b.HasData(
                         new
@@ -188,7 +174,7 @@ namespace Movie.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("MovieApi.Models.MovieDetails", b =>
+            modelBuilder.Entity("Movie.Core.Models.MovieDetails", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -215,7 +201,7 @@ namespace Movie.Data.Migrations
                     b.HasIndex("MovieId")
                         .IsUnique();
 
-                    b.ToTable("MovieDetails", (string)null);
+                    b.ToTable("MovieDetails");
 
                     b.HasData(
                         new
@@ -244,7 +230,7 @@ namespace Movie.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("MovieApi.Models.Review", b =>
+            modelBuilder.Entity("Movie.Core.Models.Review", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -269,7 +255,7 @@ namespace Movie.Data.Migrations
 
                     b.HasIndex("MovieId");
 
-                    b.ToTable("Reviews", (string)null);
+                    b.ToTable("Reviews");
 
                     b.HasData(
                         new
@@ -321,15 +307,69 @@ namespace Movie.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("MovieApi.Models.MovieActor", b =>
+            modelBuilder.Entity("Movie.Core.Models.VideoMovie", b =>
                 {
-                    b.HasOne("MovieApi.Models.Actor", "Actor")
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Duration")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GenreId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GenreId");
+
+                    b.ToTable("Movies");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Duration = 178,
+                            GenreId = 2,
+                            Title = "The Fellowship of the Ring",
+                            Year = 2001
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Duration = 179,
+                            GenreId = 2,
+                            Title = "The Two Towers",
+                            Year = 2002
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Duration = 201,
+                            GenreId = 2,
+                            Title = "The return of the king",
+                            Year = 2003
+                        });
+                });
+
+            modelBuilder.Entity("Movie.Core.Models.MovieActor", b =>
+                {
+                    b.HasOne("Movie.Core.Models.Actor", "Actor")
                         .WithMany("MovieActor")
                         .HasForeignKey("ActorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MovieApi.Models.Movie", "Movie")
+                    b.HasOne("Movie.Core.Models.VideoMovie", "Movie")
                         .WithMany("MovieActors")
                         .HasForeignKey("MovieId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -340,20 +380,20 @@ namespace Movie.Data.Migrations
                     b.Navigation("Movie");
                 });
 
-            modelBuilder.Entity("MovieApi.Models.MovieDetails", b =>
+            modelBuilder.Entity("Movie.Core.Models.MovieDetails", b =>
                 {
-                    b.HasOne("MovieApi.Models.Movie", "Movie")
+                    b.HasOne("Movie.Core.Models.VideoMovie", "Movie")
                         .WithOne("MovieDetails")
-                        .HasForeignKey("MovieApi.Models.MovieDetails", "MovieId")
+                        .HasForeignKey("Movie.Core.Models.MovieDetails", "MovieId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Movie");
                 });
 
-            modelBuilder.Entity("MovieApi.Models.Review", b =>
+            modelBuilder.Entity("Movie.Core.Models.Review", b =>
                 {
-                    b.HasOne("MovieApi.Models.Movie", "Movie")
+                    b.HasOne("Movie.Core.Models.VideoMovie", "Movie")
                         .WithMany("Reviews")
                         .HasForeignKey("MovieId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -362,12 +402,23 @@ namespace Movie.Data.Migrations
                     b.Navigation("Movie");
                 });
 
-            modelBuilder.Entity("MovieApi.Models.Actor", b =>
+            modelBuilder.Entity("Movie.Core.Models.VideoMovie", b =>
+                {
+                    b.HasOne("Movie.Core.Models.Genre", "Genre")
+                        .WithMany()
+                        .HasForeignKey("GenreId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Genre");
+                });
+
+            modelBuilder.Entity("Movie.Core.Models.Actor", b =>
                 {
                     b.Navigation("MovieActor");
                 });
 
-            modelBuilder.Entity("MovieApi.Models.Movie", b =>
+            modelBuilder.Entity("Movie.Core.Models.VideoMovie", b =>
                 {
                     b.Navigation("MovieActors");
 

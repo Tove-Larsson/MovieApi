@@ -15,7 +15,7 @@ namespace Movie.Data
 					Id = 1,
 					Title = "The Fellowship of the Ring",
 					Year = 2001,
-					Genre = "Fantasy",
+					GenreId = 2,
 					Duration = 178
 				},
 				new VideoMovie
@@ -23,7 +23,7 @@ namespace Movie.Data
 					Id = 2,
 					Title = "The Two Towers",
 					Year = 2002,
-					Genre = "Fantasy",
+					GenreId = 2,
 					Duration = 179,
 
 				},
@@ -32,7 +32,7 @@ namespace Movie.Data
 					Id = 3,
 					Title = "The return of the king",
 					Year = 2003,
-					Genre = "Fantasy",
+					GenreId = 2,
 					Duration = 201,
 
 				});
@@ -95,7 +95,11 @@ namespace Movie.Data
 				new MovieActor { MovieId = 3, ActorId = 2, Role = "Gandalf the white" },
 				new MovieActor { MovieId = 3, ActorId = 3, Role = "Aragorn son of Arathorn" });
 
-
+			modelBuilder.Entity<Genre>().HasData(
+				new Genre { Id = 1, Name = "Sci-Fi" },
+				new Genre { Id = 2, Name = "Fantasy" },
+				new Genre { Id = 3, Name = "Drama" },
+				new Genre { Id = 4, Name = "Documentary" });
 
 
 		}
@@ -109,6 +113,7 @@ namespace Movie.Data
 		public DbSet<Actor> Actors { get; set; }
 
 		public DbSet<MovieActor> MovieActors { get; set; }
+		public DbSet<Genre> Genres { get; set; }
 
 	}
 }

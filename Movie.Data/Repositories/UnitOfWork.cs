@@ -9,6 +9,7 @@ namespace Movie.Data.Repositories
 		public IActorRepository Actors => new ActorRepository(context);
 
 		public IReviewRepository Reviews => new ReviewRepository(context);
+		public IGenreRepository Genres => new GenreRepository(context);
 
 		public Task CompleteAsync()
 		{

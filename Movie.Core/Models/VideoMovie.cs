@@ -6,7 +6,8 @@
 		public string Title { get; set; }
 		public int Year { get; set; }
 
-		public string Genre { get; set; }
+		public int GenreId { get; set; }
+		public Genre Genre { get; set; }
 		public int Duration { get; set; }
 		public MovieDetails? MovieDetails { get; set; }
 		public ICollection<Review> Reviews { get; set; } = [];

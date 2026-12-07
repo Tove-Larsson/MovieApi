@@ -9,26 +9,41 @@ namespace Movie.Services
 {
 	public class MovieService(IUnitOfWork unitOfWork) : IMovieService
 	{
-		public async Task<MovieDto> CreateMovieAsync(MovieCreateDto movieCreateDto)
+		public async Task<MovieDto?> CreateMovieAsync(MovieCreateDto movieCreateDto)
 		{
+			var genreExists = await unitOfWork.Genres.AnyAsync(movieCreateDto.GenreId);
+
+			if (!genreExists)
+			{
+				return null;
+			}
+
 			var entity = new VideoMovie
 			{
 				Title = movieCreateDto.Title,
 				Year = movieCreateDto.Year,
-				Genre = movieCreateDto.Genre,
+				GenreId = movieCreateDto.GenreId,
 				Duration = movieCreateDto.Duration
 			};
 
 			unitOfWork.Movies.Add(entity);
 			await unitOfWork.CompleteAsync();
 
+			// Fetch the movie again so the genre comes with it, (GetAsync has Include for genre)
+			var movie = await unitOfWork.Movies.GetAsync(entity.Id);
+
+			if (movie == null)
+			{
+				return null;
+			}
+
 			var movieDto = new MovieDto
 			{
-				Id = entity.Id,
-				Title = entity.Title,
-				Year = entity.Year,
-				Genre = entity.Genre,
-				Duration = entity.Duration
+				Id = movie.Id,
+				Title = movie.Title,
+				Year = movie.Year,
+				Genre = movie.Genre.Name,
+				Duration = movie.Duration
 			};
 
 			return movieDto;
@@ -62,7 +77,7 @@ namespace Movie.Services
 				Id = movie.Id,
 				Title = movie.Title,
 				Year = movie.Year,
-				Genre = movie.Genre,
+				Genre = movie.Genre.Name,
 				Duration = movie.Duration
 			};
 
@@ -88,7 +103,7 @@ namespace Movie.Services
 					Id = movie.Id,
 					Title = movie.Title,
 					Year = movie.Year,
-					Genre = movie.Genre,
+					Genre = movie.Genre.Name,
 					Duration = movie.Duration
 				},
 				Actors = movie.MovieActors.Select(ma => new ActorDto
@@ -119,7 +134,7 @@ namespace Movie.Services
 					Id = m.Id,
 					Title = m.Title,
 					Year = m.Year,
-					Genre = m.Genre,
+					Genre = m.Genre.Name,
 					Duration = m.Duration,
 				})
 				.ToList();
@@ -142,17 +157,11 @@ namespace Movie.Services
 
 			entity.Title = updateMovieDto.Title;
 			entity.Year = updateMovieDto.Year;
-			entity.Genre = updateMovieDto.Genre;
+			entity.GenreId = updateMovieDto.GenreId;
 			entity.Duration = updateMovieDto.Duration;
-
-			try
-			{
-				await unitOfWork.CompleteAsync();
-			}
-			catch (DbUpdateConcurrencyException)
-			{
-				throw;
-			}
+			
+			await unitOfWork.CompleteAsync();
+			
 
 			return true;
 		}

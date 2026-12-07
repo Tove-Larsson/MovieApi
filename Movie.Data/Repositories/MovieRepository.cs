@@ -19,11 +19,11 @@ namespace Movie.Data.Repositories
 
 		public async Task<PagedResult<VideoMovie>> GetAllAsync(PagingParameters paging, string? genre = null, int? year = null)
 		{
-			IQueryable<VideoMovie> query = context.Movies;
+			IQueryable<VideoMovie> query = context.Movies.Include(m => m.Genre);
 
 			if (genre != null)
 			{
-				query = query.Where(m => m.Genre.Contains(genre));
+				query = query.Where(m => m.Genre.Name.Contains(genre));
 			}
 
 			if (year.HasValue)
@@ -53,7 +53,7 @@ namespace Movie.Data.Repositories
 
 		public async Task<VideoMovie?> GetAsync(int id, bool includeActors = false)
 		{
-			IQueryable<VideoMovie> query = context.Movies;
+			IQueryable<VideoMovie> query = context.Movies.Include(m => m.Genre);
 
 			if (includeActors)
 			{
@@ -76,6 +76,7 @@ namespace Movie.Data.Repositories
 		public async Task<VideoMovie?> GetWithDetailsAsync(int id)
 		{
 			var query = context.Movies
+				.Include(m => m.Genre)
 				.Include(m => m.MovieDetails)
 				.Include(m => m.Reviews)
 				.Include(m => m.MovieActors)

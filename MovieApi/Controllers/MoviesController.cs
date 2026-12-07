@@ -66,6 +66,14 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     {
         var movieDto = await _serviceManager.MovieService.CreateMovieAsync(movieCreateDto);
 
+        if (movieDto == null)
+        {
+            return Problem(
+                title: "Genre not found",
+                detail: $"No genre with id {movieCreateDto.GenreId} exists.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
         return CreatedAtAction(nameof(GetMovie), new { id = movieDto.Id }, movieDto);
     }
 

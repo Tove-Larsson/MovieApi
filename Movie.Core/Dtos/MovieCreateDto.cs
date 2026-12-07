@@ -12,9 +12,8 @@ namespace Movie.Core.Dtos
 		[Range(1888, 2026, ErrorMessage = "Year must be between 1888 and 2026")]
 		public int Year { get; set; }
 
-		[Required(ErrorMessage = "Please enter a genre with maximum 50 characters")]
-		[MaxLength(50)]
-		public string Genre { get; set; }
+		[Range(1, int.MaxValue, ErrorMessage = "Please enter a valid genre id")]
+		public int GenreId { get; set; }
 
 		[Range(1, 1000)]
 		public int Duration { get; set; }
