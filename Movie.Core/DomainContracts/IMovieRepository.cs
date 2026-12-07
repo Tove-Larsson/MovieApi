@@ -12,5 +12,6 @@ namespace Movie.Core.DomainContracts
 		void Update(VideoMovie movie);
 		void Remove(VideoMovie movie);
 		Task<VideoMovie?> GetWithDetailsAsync(int id);
+		Task<bool> TitleExistsAsync(string title, int? excludeId = null);
 	}
 }

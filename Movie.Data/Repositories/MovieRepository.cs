@@ -84,5 +84,10 @@ namespace Movie.Data.Repositories
 
 			return await query.FirstOrDefaultAsync(m => m.Id == id);
 		}
+
+		public Task<bool> TitleExistsAsync(string title, int? excludeId = null)
+		{
+			return context.Movies.AnyAsync(m => m.Title == title && m.Id != excludeId);
+		}
 	}
 }

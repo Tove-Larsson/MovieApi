@@ -1,6 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Movie.Core.DomainContracts;
+﻿using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
+using Movie.Core.Exceptions;
 using Movie.Core.Models;
 using Movie.Core.Paging;
 using Movie.Service.Contracts;
@@ -16,6 +16,13 @@ namespace Movie.Services
 			if (!genreExists)
 			{
 				return null;
+			}
+
+			var titleExist = await unitOfWork.Movies.TitleExistsAsync(movieCreateDto.Title);
+
+			if (titleExist)
+			{
+				throw new ConflictException($"A movie with title: {movieCreateDto.Title} already exists");
 			}
 
 			var entity = new VideoMovie
@@ -153,6 +160,13 @@ namespace Movie.Services
 			if (entity == null)
 			{
 				return false;
+			}
+
+			var titleExist = await unitOfWork.Movies.TitleExistsAsync(updateMovieDto.Title, id);
+
+			if (titleExist)
+			{
+				throw new ConflictException($"A movie with title: {updateMovieDto.Title} already exists");
 			}
 
 			entity.Title = updateMovieDto.Title;
