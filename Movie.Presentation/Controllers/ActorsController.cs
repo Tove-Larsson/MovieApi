@@ -28,11 +28,6 @@ public class ActorsController : ControllerBase
     {
         var actorDto = await _serviceManager.ActorService.GetActorByIdAsync(id);
 
-        if (actorDto == null)
-        {
-            return NotFound();
-        }
-
         return actorDto;
     }
 
@@ -40,12 +35,7 @@ public class ActorsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> PutActor(int id, ActorUpdateDto actorUpdateDto)
     {
-        var isUpdated =  await _serviceManager.ActorService.UpdateActorAsync(id, actorUpdateDto);
-
-        if (!isUpdated)
-        {
-            return NotFound();
-        }
+        await _serviceManager.ActorService.UpdateActorAsync(id, actorUpdateDto);
 
         return NoContent();
     }
@@ -63,40 +53,25 @@ public class ActorsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteActor(int id)
     {
-        var isDeleted = await _serviceManager.ActorService.DeleteActorAsync(id);
-
-        if (!isDeleted)
-        {
-            return NotFound();
-        }
+        await _serviceManager.ActorService.DeleteActorAsync(id);
 
         return NoContent();
     }
 
     // POST: api/movies/3/actors/2
 	[HttpPost("~/api/movies/{movieId}/actors/{actorId}")]
-    public async Task<ActionResult> PostActorToMovie(int movieId, int actorId)
+    public async Task<IActionResult> PostActorToMovie(int movieId, int actorId)
     {
-        var isActorPostedToMovie = await _serviceManager.ActorService.AddActorToMovieAsync(movieId, actorId);
-
-		if (!isActorPostedToMovie)
-		{
-			return NotFound();
-		}
+        await _serviceManager.ActorService.AddActorToMovieAsync(movieId, actorId);
 
 		return NoContent();
 	}
 
     // POST /api/movies/{movieId}/actors
     [HttpPost("~/api/movies/{movieId}/actors")]
-    public async Task<ActionResult> PostMovieActor(int movieId, MovieActorCreateDto movieActorCreateDto)
+    public async Task<IActionResult> PostMovieActor(int movieId, MovieActorCreateDto movieActorCreateDto)
     {
-        var isPosted = await _serviceManager.ActorService.AddMovieActorAsync(movieId, movieActorCreateDto);
-
-		if (!isPosted)
-		{
-			return NotFound();
-		}
+        await _serviceManager.ActorService.AddMovieActorAsync(movieId, movieActorCreateDto);
 
 		return NoContent();
 	}

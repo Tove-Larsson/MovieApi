@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Movie.Core.DomainContracts;
+﻿using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
 using Movie.Core.Exceptions;
 using Movie.Core.Models;
@@ -13,20 +12,20 @@ namespace Movie.Services
 		private const string DocumentaryGenreName = "Documentary";
 		private const int MaxActorsInDocumentary = 10;
 
-		public async Task<bool> AddActorToMovieAsync(int movieId, int actorId)
+		public async Task AddActorToMovieAsync(int movieId, int actorId)
 		{
 			var movie = await unitOfWork.Movies.GetAsync(movieId, true);
 
 			if (movie == null)
 			{
-				return false;
+				throw new NotFoundException($"No movie was found with id {movieId}");
 			}
 
 			var actor = await unitOfWork.Actors.GetAsync(actorId);
 
 			if (actor == null)
 			{
-				return false;
+				throw new NotFoundException($"No actor was found with id {actorId}");
 			}
 
 			ValidateActorCanJoinMovie(movie, actor);
@@ -39,24 +38,22 @@ namespace Movie.Services
 
 			movie.MovieActors.Add(movieActor);
 			await unitOfWork.CompleteAsync();
-
-			return true;
 		}
 
-		public async Task<bool> AddMovieActorAsync(int movieId, MovieActorCreateDto movieActorCreateDto)
+		public async Task AddMovieActorAsync(int movieId, MovieActorCreateDto movieActorCreateDto)
 		{
 			var movie = await unitOfWork.Movies.GetAsync(movieId, true);
 
 			if (movie == null)
 			{
-				return false;
+				throw new NotFoundException($"No movie was found with id {movieId}");
 			}
 
 			var actor = await unitOfWork.Actors.GetAsync(movieActorCreateDto.ActorId);
 
 			if (actor == null)
 			{
-				return false;
+				throw new NotFoundException($"No actor was found with id {movieActorCreateDto.ActorId}");
 			}
 
 			ValidateActorCanJoinMovie(movie, actor);
@@ -70,8 +67,6 @@ namespace Movie.Services
 
 			movie.MovieActors.Add(movieActor);
 			await unitOfWork.CompleteAsync();
-
-			return true;
 		}
 
 		public async Task<ActorDto> CreateActorAsync(ActorCreateDto actorCreateDto)
@@ -85,48 +80,42 @@ namespace Movie.Services
 			unitOfWork.Actors.Add(entity);
 			await unitOfWork.CompleteAsync();
 
-			var actorDto = new ActorDto
+			return new ActorDto
 			{
 				Id = entity.Id,
 				Name = entity.Name,
 				BirthYear = entity.BirthYear
 			};
-
-			return actorDto;
 		}
 
-		public async Task<bool> DeleteActorAsync(int id)
+		public async Task DeleteActorAsync(int id)
 		{
 			var actor = await unitOfWork.Actors.GetAsync(id);
 
 			if (actor == null)
 			{
-				return false;
+				throw new NotFoundException($"No actor was found with id {id}");
 			}
 
 			unitOfWork.Actors.Remove(actor);
 			await unitOfWork.CompleteAsync();
-
-			return true;
 		}
 
-		public async Task<ActorDto?> GetActorByIdAsync(int id)
+		public async Task<ActorDto> GetActorByIdAsync(int id)
 		{
 			var entity = await unitOfWork.Actors.GetAsync(id);
 
 			if (entity == null)
 			{
-				return null;
+				throw new NotFoundException($"No actor was found with id {id}");
 			}
 
-			var reviewDto = new ActorDto
+			return new ActorDto
 			{
 				Id = entity.Id,
 				Name = entity.Name,
 				BirthYear = entity.BirthYear
 			};
-
-			return reviewDto;
 		}
 
 		public async Task<PagedResult<ActorDto>> GetActorsAsync(PagingParameters paging)
@@ -149,40 +138,31 @@ namespace Movie.Services
 			};
 		}
 
-		public async Task<bool> UpdateActorAsync(int id, ActorUpdateDto actorUpdateDto)
+		public async Task UpdateActorAsync(int id, ActorUpdateDto actorUpdateDto)
 		{
 			var entity = await unitOfWork.Actors.GetAsync(id);
 
 			if (entity == null)
 			{
-				return false;
+				throw new NotFoundException($"No actor was found with id {id}");
 			}
 
 			entity.Name = actorUpdateDto.Name;
 			entity.BirthYear = actorUpdateDto.BirthYear;
 
-			try
-			{
-				await unitOfWork.CompleteAsync();
-			}
-			catch (DbUpdateConcurrencyException)
-			{
-				throw;
-			}
-
-			return true;
+			await unitOfWork.CompleteAsync();
 		}
 
 		private static void ValidateActorCanJoinMovie(VideoMovie movie, Actor actor)
 		{
-			// Regel 2: samma skådespelare får inte tilldelas samma film två gånger
+			// The same actor cannot be assigned to the same movie twice
 			if (movie.MovieActors.Any(ma => ma.ActorId == actor.Id))
 			{
 				throw new ConflictException(
 					$"The actor {actor.Name} already exists on movie {movie.Title}");
 			}
 
-			// Regel 5: en dokumentär får inte ha fler än 10 skådespelare
+			// a documentary cannot have more than 10 actors
 			var isDocumentary = string.Equals(
 				movie.Genre.Name, DocumentaryGenreName, StringComparison.OrdinalIgnoreCase);
 
@@ -192,6 +172,5 @@ namespace Movie.Services
 					$"The documentary '{movie.Title}' already has {movie.MovieActors.Count} actors. The maximum is {MaxActorsInDocumentary}.");
 			}
 		}
-
 	}
 }
