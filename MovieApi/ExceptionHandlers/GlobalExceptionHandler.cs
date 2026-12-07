@@ -13,6 +13,7 @@ namespace MovieApi.ExceptionHandlers
 			{
 				BadRequestException => StatusCodes.Status400BadRequest,
 				ConflictException => StatusCodes.Status409Conflict,
+				NotFoundException => StatusCodes.Status404NotFound,
 				_ => null
 			};
 
@@ -28,6 +29,7 @@ namespace MovieApi.ExceptionHandlers
 				{
 					BadRequestException => "Bad request",
 					ConflictException => "Conflict",
+					NotFoundException => "Not found",
 					_ => "Error"
 				},
 				Detail = exception.Message

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Core.Dtos;
@@ -26,11 +25,6 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     {
         var movieDto = await _serviceManager.MovieService.GetMovieByIdAsync(id);
 
-		if (movieDto == null)
-		{
-			return NotFound();
-		}
-
         return movieDto;
     }
 
@@ -40,11 +34,6 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     {
         var movieDetailDto = await _serviceManager.MovieService.GetMovieDetailsAsync(id);
 
-		if (movieDetailDto == null)
-		{
-			return NotFound();
-		}
-
         return movieDetailDto;
     }
 
@@ -52,12 +41,7 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> PutMovie(int id, MovieUpdateDto updateMovieDto)
     {
-        var isUpdated = await _serviceManager.MovieService.UpdateMovieAsync(id, updateMovieDto);
-
-        if (!isUpdated)
-        {
-            return NotFound();
-        }
+        await _serviceManager.MovieService.UpdateMovieAsync(id, updateMovieDto);
 
         return NoContent();
     }
@@ -66,30 +50,17 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto movieCreateDto)
     {
-        var movieDto = await _serviceManager.MovieService.CreateMovieAsync(movieCreateDto);
+		var movieDto = await _serviceManager.MovieService.CreateMovieAsync(movieCreateDto);
 
-        if (movieDto == null)
-        {
-            return Problem(
-                title: "Genre not found",
-                detail: $"No genre with id {movieCreateDto.GenreId} exists.",
-                statusCode: StatusCodes.Status400BadRequest);
-        }
-
-        return CreatedAtAction(nameof(GetMovie), new { id = movieDto.Id }, movieDto);
+		return CreatedAtAction(nameof(GetMovie), new { id = movieDto.Id }, movieDto);
     }
 
     // DELETE: api/Movies/5
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteMovie(int id)
     {
-        var isDeleted = await _serviceManager.MovieService.DeleteMovieAsync(id);
+        await _serviceManager.MovieService.DeleteMovieAsync(id);
 
-        if (!isDeleted)
-        {
-            return NotFound();
-        }
-        
         return NoContent();
     }
 
@@ -101,12 +72,7 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
             return BadRequest();
         }
 
-        var isPatched = await _serviceManager.MovieService.PatchMovieAsync(id, patchDocument);
-
-        if (isPatched == false)
-        {
-            return NotFound();
-        }
+        await _serviceManager.MovieService.PatchMovieAsync(id, patchDocument);
 
         return NoContent();
 	}

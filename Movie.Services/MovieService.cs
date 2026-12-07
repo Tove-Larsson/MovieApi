@@ -14,13 +14,13 @@ namespace Movie.Services
 		private const string DocumentaryGenreName = "Documentary";
 		private const int MaxDocumentaryBudget = 1_000_000;
 
-		public async Task<MovieDto?> CreateMovieAsync(MovieCreateDto movieCreateDto)
+		public async Task<MovieDto> CreateMovieAsync(MovieCreateDto movieCreateDto)
 		{
 			var genreExists = await unitOfWork.Genres.AnyAsync(movieCreateDto.GenreId);
 
 			if (!genreExists)
 			{
-				return null;
+				throw new NotFoundException($"The genre with {movieCreateDto.GenreId} does not exist, please enter a valid Genre id");
 			}
 
 			var titleExist = await unitOfWork.Movies.TitleExistsAsync(movieCreateDto.Title);
@@ -46,7 +46,7 @@ namespace Movie.Services
 
 			if (movie == null)
 			{
-				return null;
+				throw new NotFoundException("No Movie was found");
 			}
 
 			var movieDto = new MovieDto
@@ -61,27 +61,26 @@ namespace Movie.Services
 			return movieDto;
 		}
 
-		public async Task<bool> DeleteMovieAsync(int id)
+		public async Task DeleteMovieAsync(int id)
 		{
 			var movie = await unitOfWork.Movies.GetAsync(id);
 			if (movie == null)
 			{
-				return false;
+				throw new NotFoundException($"No movie was found with {id}");
 			}
 
 			unitOfWork.Movies.Remove(movie);
 			await unitOfWork.CompleteAsync();
 
-			return true;
 		}
 
-		public async Task<MovieDto?> GetMovieByIdAsync(int id)
+		public async Task<MovieDto> GetMovieByIdAsync(int id)
 		{
 			var movie = await unitOfWork.Movies.GetAsync(id);
 
 			if (movie == null)
 			{
-				return null;
+				throw new NotFoundException($"No movie was found with id {id}");
 			}
 
 			var movieDto = new MovieDto
@@ -96,13 +95,13 @@ namespace Movie.Services
 			return movieDto;
 		}
 
-		public async Task<MovieDetailDto?> GetMovieDetailsAsync(int id)
+		public async Task<MovieDetailDto> GetMovieDetailsAsync(int id)
 		{
 			var movie = await unitOfWork.Movies.GetWithDetailsAsync(id);
 
 			if (movie == null)
 			{
-				return null;
+				throw new NotFoundException($"No movie was found with id {id}");
 			}
 
 			var movieDetailDto = new MovieDetailDto
@@ -158,13 +157,13 @@ namespace Movie.Services
 			};
 		}
 
-		public async Task<bool> UpdateMovieAsync(int id, MovieUpdateDto updateMovieDto)
+		public async Task UpdateMovieAsync(int id, MovieUpdateDto updateMovieDto)
 		{
 			var entity = await unitOfWork.Movies.GetAsync(id);
 
 			if (entity == null)
 			{
-				return false;
+				throw new NotFoundException($"No movie was found with id {id}");
 			}
 
 			var titleExist = await unitOfWork.Movies.TitleExistsAsync(updateMovieDto.Title, id);
@@ -180,18 +179,15 @@ namespace Movie.Services
 			entity.Duration = updateMovieDto.Duration;
 			
 			await unitOfWork.CompleteAsync();
-			
-
-			return true;
 		}
 
-		public async Task<bool> PatchMovieAsync(int id, JsonPatchDocument<MoviePatchDto> patchDocument)
+		public async Task PatchMovieAsync(int id, JsonPatchDocument<MoviePatchDto> patchDocument)
 		{
 			var movie = await unitOfWork.Movies.GetWithDetailsAsync(id);
 
 			if (movie == null)
 			{
-				return false;
+				throw new NotFoundException($"No movie was found with id {id}");
 			}
 
 			var dto = new MoviePatchDto
@@ -245,8 +241,6 @@ namespace Movie.Services
 			}
 
 			await unitOfWork.CompleteAsync();
-
-			return true;
 		}
 	}
 }
