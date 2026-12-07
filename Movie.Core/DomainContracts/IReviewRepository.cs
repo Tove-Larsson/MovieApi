@@ -11,8 +11,8 @@ namespace Movie.Core.DomainContracts
 		void Add(Review review);
 		void Update(Review review);
 		void Remove(Review review);
-
 		Task<PagedResult<Review>> ByMovieAsync(int movieId, PagingParameters paging);
+		Task<int> CountByMovieAsync(int movieId);
 
 	}
 }

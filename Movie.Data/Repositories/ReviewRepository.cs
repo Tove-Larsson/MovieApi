@@ -77,5 +77,10 @@ namespace Movie.Data.Repositories
 				}
 			};
 		}
+
+		public Task<int> CountByMovieAsync(int movieId)
+		{
+			return context.Reviews.CountAsync(r => r.MovieId == movieId);
+		}
 	}
 }

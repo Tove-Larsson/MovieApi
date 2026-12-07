@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
+using Movie.Core.Exceptions;
 using Movie.Core.Models;
 using Movie.Core.Paging;
 using Movie.Service.Contracts;
@@ -9,13 +10,28 @@ namespace Movie.Services
 {
 	internal class ReviewService(IUnitOfWork unitOfWork) : IReviewService
 	{
+		private const int MaxReviews = 10;
+		private const int MaxReviewsOldMovie = 5;
+		private const int OldMovieAgeInYears = 20;
+
 		public async Task<ReviewDto?> CreateReviewForMovieAsync(int movieId, ReviewCreateDto reviewCreateDto)
 		{
-			var movieExist = await unitOfWork.Movies.AnyAsync(movieId);
+			var movie = await unitOfWork.Movies.GetAsync(movieId);
 
-			if (!movieExist)
+			if (movie == null)
 			{
 				return null;
+			}
+
+			var reviewCount = await unitOfWork.Reviews.CountByMovieAsync(movieId);
+
+			var isOldMovie = DateTime.Now.Year - movie.Year > OldMovieAgeInYears;
+			var maxReviews = isOldMovie ? MaxReviewsOldMovie : MaxReviews;
+
+			if (reviewCount >= maxReviews)
+			{
+				throw new BadRequestException(
+					$"The movie '{movie.Title}' already has {reviewCount} reviews. The maximum is {maxReviews}.");
 			}
 
 			var entity = new Review
