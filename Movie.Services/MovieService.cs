@@ -1,4 +1,6 @@
-﻿using Movie.Core.DomainContracts;
+﻿using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson.Exceptions;
+using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
 using Movie.Core.Exceptions;
 using Movie.Core.Models;
@@ -9,6 +11,9 @@ namespace Movie.Services
 {
 	public class MovieService(IUnitOfWork unitOfWork) : IMovieService
 	{
+		private const string DocumentaryGenreName = "Documentary";
+		private const int MaxDocumentaryBudget = 1_000_000;
+
 		public async Task<MovieDto?> CreateMovieAsync(MovieCreateDto movieCreateDto)
 		{
 			var genreExists = await unitOfWork.Genres.AnyAsync(movieCreateDto.GenreId);
@@ -176,6 +181,70 @@ namespace Movie.Services
 			
 			await unitOfWork.CompleteAsync();
 			
+
+			return true;
+		}
+
+		public async Task<bool> PatchMovieAsync(int id, JsonPatchDocument<MoviePatchDto> patchDocument)
+		{
+			var movie = await unitOfWork.Movies.GetWithDetailsAsync(id);
+
+			if (movie == null)
+			{
+				return false;
+			}
+
+			var dto = new MoviePatchDto
+			{
+				Title = movie.Title,
+				Year = movie.Year,
+				Duration = movie.Duration,
+				Synopsis = movie.MovieDetails?.Synopsis,
+				Language = movie.MovieDetails?.Language,
+				Budget = movie.MovieDetails?.Budget
+			};
+
+			try
+			{
+				patchDocument.ApplyTo(dto);
+			}
+			catch (JsonPatchException ex)
+			{
+				throw new BadRequestException($"The patch document is invalid: {ex.Message}");
+			}
+
+			if (dto.Budget < 0)
+			{
+				throw new BadRequestException("Budget cannot be negative.");
+			}
+
+			var isDocumentary = string.Equals(
+				movie.Genre.Name, DocumentaryGenreName, StringComparison.OrdinalIgnoreCase);
+
+			if (isDocumentary && dto.Budget > MaxDocumentaryBudget)
+			{
+				throw new BadRequestException(
+					$"A documentary cannot have a budget over {MaxDocumentaryBudget}.");
+			}
+
+			if (await unitOfWork.Movies.TitleExistsAsync(dto.Title, id))
+			{
+				throw new ConflictException($"A movie with title: {dto.Title} already exists");
+			}
+
+			movie.Title = dto.Title;
+			movie.Year = dto.Year;
+			movie.Duration = dto.Duration;
+
+			if (dto.Synopsis != null || dto.Language != null || dto.Budget != null)
+			{
+				movie.MovieDetails ??= new MovieDetails();
+				movie.MovieDetails.Synopsis = dto.Synopsis ?? string.Empty;
+				movie.MovieDetails.Language = dto.Language ?? string.Empty;
+				movie.MovieDetails.Budget = dto.Budget;
+			}
+
+			await unitOfWork.CompleteAsync();
 
 			return true;
 		}

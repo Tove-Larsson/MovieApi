@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Core.Dtos;
 using Movie.Core.Paging;
@@ -90,4 +91,22 @@ public class MoviesController(IServiceManager serviceManager) : ControllerBase
         
         return NoContent();
     }
+
+    [HttpPatch("{id}")]
+    public async Task<IActionResult> PatchMovie(int id, [FromBody] JsonPatchDocument<MoviePatchDto> patchDocument)
+    {
+        if (patchDocument == null)
+        {
+            return BadRequest();
+        }
+
+        var isPatched = await _serviceManager.MovieService.PatchMovieAsync(id, patchDocument);
+
+        if (isPatched == false)
+        {
+            return NotFound();
+        }
+
+        return NoContent();
+	}
 }
