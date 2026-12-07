@@ -5,6 +5,7 @@ using Movie.Data;
 using Movie.Data.Repositories;
 using Movie.Service.Contracts;
 using Movie.Services;
+using MovieApi.ExceptionHandlers;
 
 namespace MovieApi
 {
@@ -19,6 +20,8 @@ namespace MovieApi
 			options.UseSqlServer(connectionString));
 			builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 			builder.Services.AddScoped<IServiceManager, ServiceManager>();
+			builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+			builder.Services.AddProblemDetails();
 
 			// Add services to the container.
 
@@ -34,6 +37,7 @@ namespace MovieApi
 				app.MapOpenApi();
 			}
 
+			app.UseExceptionHandler();
 			app.UseHttpsRedirection();
 
 			app.UseAuthorization();
