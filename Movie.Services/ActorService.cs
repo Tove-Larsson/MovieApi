@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Movie.Core.DomainContracts;
 using Movie.Core.Dtos;
+using Movie.Core.Exceptions;
 using Movie.Core.Models;
 using Movie.Core.Paging;
 using Movie.Service.Contracts;
@@ -9,6 +10,9 @@ namespace Movie.Services
 {
 	internal class ActorService(IUnitOfWork unitOfWork) : IActorService
 	{
+		private const string DocumentaryGenreName = "Documentary";
+		private const int MaxActorsInDocumentary = 10;
+
 		public async Task<bool> AddActorToMovieAsync(int movieId, int actorId)
 		{
 			var movie = await unitOfWork.Movies.GetAsync(movieId, true);
@@ -25,10 +29,7 @@ namespace Movie.Services
 				return false;
 			}
 
-			if (movie.MovieActors.Any(a => a.ActorId == actorId))
-			{
-				return false;
-			}
+			ValidateActorCanJoinMovie(movie, actor);
 
 			var movieActor = new MovieActor
 			{
@@ -58,17 +59,13 @@ namespace Movie.Services
 				return false;
 			}
 
-			if (movie.MovieActors.Any(a => a.ActorId == movieActorCreateDto.ActorId))
-			{
-				return false;
-			}
+			ValidateActorCanJoinMovie(movie, actor);
 
 			var movieActor = new MovieActor
 			{
 				MovieId = movieId,
 				ActorId = movieActorCreateDto.ActorId,
-				Role = movieActorCreateDto.Role,
-
+				Role = movieActorCreateDto.Role
 			};
 
 			movie.MovieActors.Add(movieActor);
@@ -175,5 +172,26 @@ namespace Movie.Services
 
 			return true;
 		}
+
+		private static void ValidateActorCanJoinMovie(VideoMovie movie, Actor actor)
+		{
+			// Regel 2: samma skådespelare får inte tilldelas samma film två gånger
+			if (movie.MovieActors.Any(ma => ma.ActorId == actor.Id))
+			{
+				throw new ConflictException(
+					$"The actor {actor.Name} already exists on movie {movie.Title}");
+			}
+
+			// Regel 5: en dokumentär får inte ha fler än 10 skådespelare
+			var isDocumentary = string.Equals(
+				movie.Genre.Name, DocumentaryGenreName, StringComparison.OrdinalIgnoreCase);
+
+			if (isDocumentary && movie.MovieActors.Count >= MaxActorsInDocumentary)
+			{
+				throw new BadRequestException(
+					$"The documentary '{movie.Title}' already has {movie.MovieActors.Count} actors. The maximum is {MaxActorsInDocumentary}.");
+			}
+		}
+
 	}
 }
