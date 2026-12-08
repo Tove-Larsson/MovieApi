@@ -20,7 +20,7 @@ namespace Movie.Services
 
 			if (!genreExists)
 			{
-				throw new NotFoundException($"The genre with {movieCreateDto.GenreId} does not exist, please enter a valid Genre id");
+				throw new BadRequestException($"The genre with id {movieCreateDto.GenreId} does not exist, please enter a valid Genre id");
 			}
 
 			var titleExist = await unitOfWork.Movies.TitleExistsAsync(movieCreateDto.Title);
@@ -164,6 +164,13 @@ namespace Movie.Services
 			if (entity == null)
 			{
 				throw new NotFoundException($"No movie was found with id {id}");
+			}
+
+			var genreExists = await unitOfWork.Genres.AnyAsync(updateMovieDto.GenreId);
+
+			if (!genreExists)
+			{
+				throw new BadRequestException($"The genre with id {updateMovieDto.GenreId} does not exist, please enter a valid Genre id");
 			}
 
 			var titleExist = await unitOfWork.Movies.TitleExistsAsync(updateMovieDto.Title, id);
