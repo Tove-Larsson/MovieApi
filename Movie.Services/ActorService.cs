@@ -9,12 +9,9 @@ namespace Movie.Services
 {
 	internal class ActorService(IUnitOfWork unitOfWork) : IActorService
 	{
-		private const string DocumentaryGenreName = "Documentary";
-		private const int MaxActorsInDocumentary = 10;
-
 		public async Task AddActorToMovieAsync(int movieId, int actorId)
 		{
-			var movie = await unitOfWork.Movies.GetAsync(movieId, true);
+			var movie = await unitOfWork.Movies.GetWithDetailsAsync(movieId);
 
 			if (movie == null)
 			{
@@ -42,7 +39,7 @@ namespace Movie.Services
 
 		public async Task AddMovieActorAsync(int movieId, MovieActorCreateDto movieActorCreateDto)
 		{
-			var movie = await unitOfWork.Movies.GetAsync(movieId, true);
+			var movie = await unitOfWork.Movies.GetWithDetailsAsync(movieId);
 
 			if (movie == null)
 			{
@@ -155,22 +152,16 @@ namespace Movie.Services
 
 		private static void ValidateActorCanJoinMovie(VideoMovie movie, Actor actor)
 		{
-			// The same actor cannot be assigned to the same movie twice
 			if (movie.MovieActors.Any(ma => ma.ActorId == actor.Id))
 			{
 				throw new ConflictException(
 					$"The actor {actor.Name} already exists on movie {movie.Title}");
 			}
 
-			// a documentary cannot have more than 10 actors
-			var isDocumentary = string.Equals(
-				movie.Genre.Name, DocumentaryGenreName, StringComparison.OrdinalIgnoreCase);
-
-			if (isDocumentary && movie.MovieActors.Count >= MaxActorsInDocumentary)
-			{
-				throw new BadRequestException(
-					$"The documentary '{movie.Title}' already has {movie.MovieActors.Count} actors. The maximum is {MaxActorsInDocumentary}.");
-			}
+			DocumentaryRules.Validate(
+				movie.Genre.Name,
+				movie.MovieActors.Count + 1,
+				movie.MovieDetails?.Budget);
 		}
 	}
 }
