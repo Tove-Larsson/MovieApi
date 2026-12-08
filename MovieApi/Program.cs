@@ -25,7 +25,9 @@ namespace MovieApi
 
 			// Add services to the container.
 
-			builder.Services.AddControllers().AddApplicationPart(typeof(ActorsController).Assembly);
+			builder.Services.AddControllers(options => options.ReturnHttpNotAcceptable = true)
+				.AddApplicationPart(typeof(ActorsController).Assembly);
+
 			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 			builder.Services.AddOpenApi();
 
