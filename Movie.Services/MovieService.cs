@@ -13,6 +13,7 @@ namespace Movie.Services
 	{
 		private const string DocumentaryGenreName = "Documentary";
 		private const int MaxDocumentaryBudget = 1_000_000;
+		private const int MaxDocumentaryActors = 10;
 
 		public async Task<MovieDto> CreateMovieAsync(MovieCreateDto movieCreateDto)
 		{
@@ -184,19 +185,27 @@ namespace Movie.Services
 			entity.Year = updateMovieDto.Year;
 			entity.GenreId = updateMovieDto.GenreId;
 			entity.Duration = updateMovieDto.Duration;
-			
+
 			await unitOfWork.CompleteAsync();
 		}
 
 		public async Task PatchMovieAsync(int id, JsonPatchDocument<MoviePatchDto> patchDocument)
 		{
-			var movie = await unitOfWork.Movies.GetWithDetailsAsync(id);
+			var movie = await unitOfWork.Movies.GetWithDetailsAsync(id)
+				?? throw new NotFoundException($"No movie was found with id {id}");
 
-			if (movie == null)
-			{
-				throw new NotFoundException($"No movie was found with id {id}");
-			}
+			var dto = ApplyPatchToDto(movie, patchDocument);
 
+			await ValidatePatchedMovieAsync(movie, dto, id);
+
+			ApplyPatchedValuesToMovie(movie, dto, patchDocument);
+
+			await unitOfWork.CompleteAsync();
+		}
+
+		private static MoviePatchDto ApplyPatchToDto(
+			VideoMovie movie, JsonPatchDocument<MoviePatchDto> patchDocument)
+		{
 			var dto = new MoviePatchDto
 			{
 				Title = movie.Title,
@@ -216,38 +225,75 @@ namespace Movie.Services
 				throw new BadRequestException($"The patch document is invalid: {ex.Message}");
 			}
 
+			return dto;
+		}
+
+		private async Task ValidatePatchedMovieAsync(VideoMovie movie, MoviePatchDto dto, int id)
+		{
 			if (dto.Budget < 0)
 			{
 				throw new BadRequestException("Budget cannot be negative.");
 			}
 
-			var isDocumentary = string.Equals(
-				movie.Genre.Name, DocumentaryGenreName, StringComparison.OrdinalIgnoreCase);
-
-			if (isDocumentary && dto.Budget > MaxDocumentaryBudget)
-			{
-				throw new BadRequestException(
-					$"A documentary cannot have a budget over {MaxDocumentaryBudget}.");
-			}
+			var actorCount = movie.MovieActors?.Count ?? 0;
+			ValidateDocumentaryRules(movie.Genre?.Name, actorCount, dto.Budget);
 
 			if (await unitOfWork.Movies.TitleExistsAsync(dto.Title, id))
 			{
 				throw new ConflictException($"A movie with title: {dto.Title} already exists");
 			}
+		}
 
+		private static void ApplyPatchedValuesToMovie(
+			VideoMovie movie, MoviePatchDto dto, JsonPatchDocument<MoviePatchDto> patchDocument)
+		{
 			movie.Title = dto.Title;
 			movie.Year = dto.Year;
 			movie.Duration = dto.Duration;
 
-			if (dto.Synopsis != null || dto.Language != null || dto.Budget != null)
+			bool touchesSynopsis = HasOperationOnPath(patchDocument, "synopsis");
+			bool touchesLanguage = HasOperationOnPath(patchDocument, "language");
+			bool touchesBudget = HasOperationOnPath(patchDocument, "budget");
+
+			if (!touchesSynopsis && !touchesLanguage && !touchesBudget)
 			{
-				movie.MovieDetails ??= new MovieDetails();
-				movie.MovieDetails.Synopsis = dto.Synopsis ?? string.Empty;
-				movie.MovieDetails.Language = dto.Language ?? string.Empty;
-				movie.MovieDetails.Budget = dto.Budget;
+				return;
 			}
 
-			await unitOfWork.CompleteAsync();
+			movie.MovieDetails ??= new MovieDetails();
+
+			if (touchesSynopsis)
+			{
+				movie.MovieDetails.Synopsis = dto.Synopsis ?? string.Empty;
+			}
+
+			if (touchesLanguage)
+			{
+				movie.MovieDetails.Language = dto.Language ?? string.Empty;
+			}
+
+			if (touchesBudget)
+			{
+				movie.MovieDetails.Budget = dto.Budget;
+			}
 		}
+
+		private static void ValidateDocumentaryRules(string? genreName, int actorCount, decimal? budget)
+		{
+			if (!string.Equals(genreName, DocumentaryGenreName, StringComparison.OrdinalIgnoreCase))
+			{
+				return;
+			}
+
+			if (actorCount > MaxDocumentaryActors && budget.HasValue && budget.Value > MaxDocumentaryBudget)
+			{
+				throw new BadRequestException(
+					$"A documentary cannot have more than {MaxDocumentaryActors} actors and a budget over {MaxDocumentaryBudget}.");
+			}
+		}
+
+		private static bool HasOperationOnPath(
+			JsonPatchDocument<MoviePatchDto> patchDocument, string propertyName) =>
+			patchDocument.Operations.Any(op => op.path.TrimStart('/').Equals(propertyName, StringComparison.OrdinalIgnoreCase));
 	}
 }
