@@ -11,10 +11,6 @@ namespace Movie.Services
 {
 	public class MovieService(IUnitOfWork unitOfWork) : IMovieService
 	{
-		private const string DocumentaryGenreName = "Documentary";
-		private const int MaxDocumentaryBudget = 1_000_000;
-		private const int MaxDocumentaryActors = 10;
-
 		public async Task<MovieDto> CreateMovieAsync(MovieCreateDto movieCreateDto)
 		{
 			var genreExists = await unitOfWork.Genres.AnyAsync(movieCreateDto.GenreId);
@@ -24,9 +20,7 @@ namespace Movie.Services
 				throw new BadRequestException($"The genre with id {movieCreateDto.GenreId} does not exist, please enter a valid Genre id");
 			}
 
-			var titleExist = await unitOfWork.Movies.TitleExistsAsync(movieCreateDto.Title);
-
-			if (titleExist)
+			if (await unitOfWork.Movies.TitleExistsAsync(movieCreateDto.Title))
 			{
 				throw new ConflictException($"A movie with title: {movieCreateDto.Title} already exists");
 			}
@@ -42,82 +36,41 @@ namespace Movie.Services
 			unitOfWork.Movies.Add(entity);
 			await unitOfWork.CompleteAsync();
 
-			// Fetch the movie again so the genre comes with it, (GetAsync has Include for genre)
-			var movie = await unitOfWork.Movies.GetAsync(entity.Id);
+			// Fetch the movie again so the genre comes with it (GetAsync includes Genre)
+			var movie = await unitOfWork.Movies.GetAsync(entity.Id)
+				?? throw new NotFoundException("No movie was found");
 
-			if (movie == null)
-			{
-				throw new NotFoundException("No Movie was found");
-			}
-
-			var movieDto = new MovieDto
-			{
-				Id = movie.Id,
-				Title = movie.Title,
-				Year = movie.Year,
-				Genre = movie.Genre.Name,
-				Duration = movie.Duration
-			};
-
-			return movieDto;
+			return ToDto(movie);
 		}
 
 		public async Task DeleteMovieAsync(int id)
 		{
-			var movie = await unitOfWork.Movies.GetAsync(id);
-			if (movie == null)
-			{
-				throw new NotFoundException($"No movie was found with {id}");
-			}
+			var movie = await unitOfWork.Movies.GetAsync(id)
+				?? throw new NotFoundException($"No movie was found with id {id}");
 
 			unitOfWork.Movies.Remove(movie);
 			await unitOfWork.CompleteAsync();
-
 		}
 
 		public async Task<MovieDto> GetMovieByIdAsync(int id)
 		{
-			var movie = await unitOfWork.Movies.GetAsync(id);
+			var movie = await unitOfWork.Movies.GetAsync(id)
+				?? throw new NotFoundException($"No movie was found with id {id}");
 
-			if (movie == null)
-			{
-				throw new NotFoundException($"No movie was found with id {id}");
-			}
-
-			var movieDto = new MovieDto
-			{
-				Id = movie.Id,
-				Title = movie.Title,
-				Year = movie.Year,
-				Genre = movie.Genre.Name,
-				Duration = movie.Duration
-			};
-
-			return movieDto;
+			return ToDto(movie);
 		}
 
 		public async Task<MovieDetailDto> GetMovieDetailsAsync(int id)
 		{
-			var movie = await unitOfWork.Movies.GetWithDetailsAsync(id);
+			var movie = await unitOfWork.Movies.GetWithDetailsAsync(id)
+				?? throw new NotFoundException($"No movie was found with id {id}");
 
-			if (movie == null)
-			{
-				throw new NotFoundException($"No movie was found with id {id}");
-			}
-
-			var movieDetailDto = new MovieDetailDto
+			return new MovieDetailDto
 			{
 				Synopsis = movie.MovieDetails?.Synopsis,
 				Language = movie.MovieDetails?.Language,
 				Budget = movie.MovieDetails?.Budget,
-				Movie = new MovieDto
-				{
-					Id = movie.Id,
-					Title = movie.Title,
-					Year = movie.Year,
-					Genre = movie.Genre.Name,
-					Duration = movie.Duration
-				},
+				Movie = ToDto(movie),
 				Actors = movie.MovieActors.Select(ma => new ActorDto
 				{
 					Id = ma.Actor.Id,
@@ -132,54 +85,34 @@ namespace Movie.Services
 					Rating = r.Rating
 				}).ToList()
 			};
-
-			return movieDetailDto;
 		}
 
 		public async Task<PagedResult<MovieDto>> GetMoviesAsync(PagingParameters paging, string? genre, int? year)
 		{
 			var movies = await unitOfWork.Movies.GetAllAsync(paging, genre, year);
 
-			var movieDtos = movies.Data
-				.Select(m => new MovieDto
-				{
-					Id = m.Id,
-					Title = m.Title,
-					Year = m.Year,
-					Genre = m.Genre.Name,
-					Duration = m.Duration,
-				})
-				.ToList();
-
 			return new PagedResult<MovieDto>
 			{
-				Data = movieDtos,
+				Data = movies.Data.Select(ToDto).ToList(),
 				Meta = movies.Meta
 			};
 		}
 
 		public async Task UpdateMovieAsync(int id, MovieUpdateDto updateMovieDto)
 		{
-			var entity = await unitOfWork.Movies.GetAsync(id);
+			// Details + actors are needed for the documentary rule
+			var entity = await unitOfWork.Movies.GetWithDetailsAsync(id)
+				?? throw new NotFoundException($"No movie was found with id {id}");
 
-			if (entity == null)
-			{
-				throw new NotFoundException($"No movie was found with id {id}");
-			}
+			var genre = await unitOfWork.Genres.GetAsync(updateMovieDto.GenreId)
+				?? throw new BadRequestException($"The genre with id {updateMovieDto.GenreId} does not exist, please enter a valid Genre id");
 
-			var genreExists = await unitOfWork.Genres.AnyAsync(updateMovieDto.GenreId);
-
-			if (!genreExists)
-			{
-				throw new BadRequestException($"The genre with id {updateMovieDto.GenreId} does not exist, please enter a valid Genre id");
-			}
-
-			var titleExist = await unitOfWork.Movies.TitleExistsAsync(updateMovieDto.Title, id);
-
-			if (titleExist)
+			if (await unitOfWork.Movies.TitleExistsAsync(updateMovieDto.Title, id))
 			{
 				throw new ConflictException($"A movie with title: {updateMovieDto.Title} already exists");
 			}
+
+			DocumentaryRules.Validate(genre.Name, entity.MovieActors.Count, entity.MovieDetails?.Budget);
 
 			entity.Title = updateMovieDto.Title;
 			entity.Year = updateMovieDto.Year;
@@ -196,12 +129,21 @@ namespace Movie.Services
 
 			var dto = ApplyPatchToDto(movie, patchDocument);
 
-			await ValidatePatchedMovieAsync(movie, dto, id);
+			await ValidatePatchedMovieAsync(movie, dto, id, patchDocument);
 
 			ApplyPatchedValuesToMovie(movie, dto, patchDocument);
 
 			await unitOfWork.CompleteAsync();
 		}
+
+		private static MovieDto ToDto(VideoMovie movie) => new()
+		{
+			Id = movie.Id,
+			Title = movie.Title,
+			Year = movie.Year,
+			Genre = movie.Genre.Name,
+			Duration = movie.Duration
+		};
 
 		private static MoviePatchDto ApplyPatchToDto(
 			VideoMovie movie, JsonPatchDocument<MoviePatchDto> patchDocument)
@@ -228,15 +170,35 @@ namespace Movie.Services
 			return dto;
 		}
 
-		private async Task ValidatePatchedMovieAsync(VideoMovie movie, MoviePatchDto dto, int id)
+		private async Task ValidatePatchedMovieAsync(
+			VideoMovie movie, MoviePatchDto dto, int id, JsonPatchDocument<MoviePatchDto> patchDocument)
 		{
+			if (string.IsNullOrWhiteSpace(dto.Title) || dto.Title.Length > 150)
+			{
+				throw new BadRequestException("Title is required and can be at most 150 characters.");
+			}
+
+			if (dto.Year < 1888 || dto.Year > DateTime.UtcNow.Year)
+			{
+				throw new BadRequestException($"Year must be between 1888 and {DateTime.UtcNow.Year}.");
+			}
+
+			if (dto.Duration < 1 || dto.Duration > 1000)
+			{
+				throw new BadRequestException("Duration must be between 1 and 1000.");
+			}
+
 			if (dto.Budget < 0)
 			{
 				throw new BadRequestException("Budget cannot be negative.");
 			}
 
-			var actorCount = movie.MovieActors?.Count ?? 0;
-			ValidateDocumentaryRules(movie.Genre?.Name, actorCount, dto.Budget);
+			// Only check the documentary rule when budget is part of the patch,
+			// so an already invalid movie can still have other fields patched
+			if (HasOperationOnPath(patchDocument, "budget"))
+			{
+				DocumentaryRules.Validate(movie.Genre.Name, movie.MovieActors.Count, dto.Budget);
+			}
 
 			if (await unitOfWork.Movies.TitleExistsAsync(dto.Title, id))
 			{
@@ -275,20 +237,6 @@ namespace Movie.Services
 			if (touchesBudget)
 			{
 				movie.MovieDetails.Budget = dto.Budget;
-			}
-		}
-
-		private static void ValidateDocumentaryRules(string? genreName, int actorCount, decimal? budget)
-		{
-			if (!string.Equals(genreName, DocumentaryGenreName, StringComparison.OrdinalIgnoreCase))
-			{
-				return;
-			}
-
-			if (actorCount > MaxDocumentaryActors && budget.HasValue && budget.Value > MaxDocumentaryBudget)
-			{
-				throw new BadRequestException(
-					$"A documentary cannot have more than {MaxDocumentaryActors} actors and a budget over {MaxDocumentaryBudget}.");
 			}
 		}
 

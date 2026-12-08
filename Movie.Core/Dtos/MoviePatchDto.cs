@@ -5,7 +5,6 @@ namespace Movie.Core.Dtos
 	{
 		public string Title { get; set; }
 		public int Year { get; set; }
-		public int GenreId { get; set; }
 		public int Duration { get; set; }
 		public string? Synopsis { get; set; }
 		public string? Language { get; set; }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Movie.Core.DomainContracts;
+using Movie.Core.Models;
 
 namespace Movie.Data.Repositories
 {
@@ -8,6 +9,11 @@ namespace Movie.Data.Repositories
 		public async Task<bool> AnyAsync(int id)
 		{
 			return await context.Genres.AnyAsync(g => g.Id == id);
+		}
+
+		public async Task<Genre?> GetAsync(int id)
+		{
+			return await context.Genres.FirstOrDefaultAsync(g => g.Id == id);
 		}
 	}
 }
